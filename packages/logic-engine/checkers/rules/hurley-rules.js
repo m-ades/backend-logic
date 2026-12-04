@@ -1,7 +1,6 @@
 const hurleyRules = {
     // structural rules
     "Pr"  : { premiserule: true },
-    "Ass" : { assumptionrule: true, hidden: true },
     "ACP" : { assumptionrule: true, opens: true },
     "AIP" : { assumptionrule: true, opens: true },
     "CP"  : { forms: [ { conc: "A ⊃ B", closes: true } ] },
