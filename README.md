@@ -26,3 +26,6 @@ npm run dev
 - `GET /health` - Health check endpoint
 - `GET /api/test-db` - Test database connection
 
+## license
+
+this project is licensed under gnu gpl v3 and uses code from logicpenguin which is also gpl v3

@@ -16,7 +16,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "GPL-3.0-or-later",
   "dependencies": {
     "@js-temporal/polyfill": "^0.5.1",
     "argon2": "^0.41.1",
