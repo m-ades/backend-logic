@@ -6,6 +6,7 @@ import {
   AssignmentExtension,
   AssignmentGrade,
   AssignmentQuestion,
+  Course,
   CourseEnrollment,
   Submission,
   User,
@@ -15,7 +16,6 @@ import { handleValidationResult } from '../middleware/validation.js';
 import {
   courseIdOptionalParam,
   courseIdParam,
-  dropLowestNParam,
   userIdParam,
 } from '../validators/analytics.js';
 import {
@@ -31,6 +31,7 @@ import {
 import { computeDeadlinePolicy } from '../utils/assignmentPolicy.js';
 import { isAssignmentLocked } from '../utils/publicationPolicy.js';
 import { ensureSelfOrAdmin, isCourseStaff, isSystemAdmin } from '../utils/authorization.js';
+import { dropLowest } from '@logic-app/logic-engine/grading.js';
 import { requireInstructorOrAdmin } from './instructor.js';
 
 const router = express.Router();
@@ -286,14 +287,13 @@ router.get(['/instructor', '/instructor-dashboard'], [courseIdParam, handleValid
 
 router.get(
   '/gradebook',
-  [courseIdParam, dropLowestNParam, handleValidationResult],
+  [courseIdParam, handleValidationResult],
   async (req, res, next) => {
   try {
     const { courseId } = req.query;
     if (!(await requireInstructorOrAdmin(courseId, req.user.id))) {
       return res.status(403).json({ message: 'Instructor or admin access required' });
     }
-    const dropLowestN = 3;
     // assignment list + per-student stats together
 
     const assignments = await fetchGradebookAssignments(courseId);
@@ -301,12 +301,7 @@ router.get(
 
     const assignmentMeta = buildAssignmentMeta(assignments);
 
-    const students = await buildGradebookStudents(
-      assignments,
-      enrollments,
-      dropLowestN,
-      courseId
-    );
+    const students = await buildGradebookStudents(assignments, enrollments, courseId);
 
     res.json({
       assignments: assignmentMeta,
@@ -338,33 +333,27 @@ router.get(
 
 router.get(
   '/gradebook/students',
-  [courseIdParam, dropLowestNParam, handleValidationResult],
+  [courseIdParam, handleValidationResult],
   async (req, res, next) => {
   try {
     const { courseId } = req.query;
     if (!(await requireInstructorOrAdmin(courseId, req.user.id))) {
       return res.status(403).json({ message: 'Instructor or admin access required' });
     }
-    const dropLowestN = 3;
 
     // student rows + per-assignment scores
     const assignments = await fetchGradebookAssignments(courseId);
     const enrollments = await fetchGradebookEnrollments(courseId);
 
-    const students = await buildGradebookStudents(
-      assignments,
-      enrollments,
-      dropLowestN,
-      courseId
-    );
+    const students = await buildGradebookStudents(assignments, enrollments, courseId);
     res.json(students);
   } catch (error) {
     next(error);
   }
 });
 
-// class average after each adjusted due date with missing work zeroed and three lowest dropped
-export async function computeClassAvgWithDrop(courseId, rows) {
+// class average after each adjusted due date with missing work zeroed and lowest dropped
+export async function computeClassAvgWithDrop(courseId, rows, dropLowestN) {
   const now = new Date();
   const unlocked = (rows || []).filter((row) => !isAssignmentLocked(row));
   if (unlocked.length === 0) return null;
@@ -428,8 +417,7 @@ export async function computeClassAvgWithDrop(courseId, rows) {
     }
 
     if (percents.length === 0) continue;
-    const sorted = percents.slice().sort((a, b) => a - b);
-    const afterDrop = sorted.length >= 4 ? sorted.slice(3) : sorted;
+    const afterDrop = dropLowest(percents, dropLowestN);
     sum += afterDrop.reduce((s, p) => s + p, 0) / afterDrop.length;
     count += 1;
   }
@@ -449,12 +437,15 @@ router.get('/gradebook-summary', [courseIdParam, handleValidationResult], async 
     if (!enrollment && !isSystemAdmin(req.user)) {
       return res.status(403).json({ message: 'Enrollment required' });
     }
-    const rows = await fetchAssignmentGradeSummary(sequelize, courseId);
+    const [rows, course] = await Promise.all([
+      fetchAssignmentGradeSummary(sequelize, courseId),
+      Course.findByPk(courseId, { attributes: ['drop_lowest_n'] }),
+    ]);
     const effectiveRows = rows.map((row) => ({
       ...row,
       is_locked: isAssignmentLocked(row),
     }));
-    const class_avg_with_drop = await computeClassAvgWithDrop(courseId, effectiveRows);
+    const class_avg_with_drop = await computeClassAvgWithDrop(courseId, effectiveRows, course?.drop_lowest_n);
     const canSeeLocked = isCourseStaff(req.user, enrollment);
     const visibleRows = canSeeLocked
       ? effectiveRows
@@ -543,16 +534,18 @@ export async function effectiveGradesForGradebook(assignments, enrollments, grad
   };
 }
 
-async function buildGradebookStudents(assignments, enrollments, dropLowestN, courseId) {
+async function buildGradebookStudents(assignments, enrollments, courseId) {
   const assignmentIds = assignments.map((assignment) => assignment.id);
   const userIds = enrollments.map((enrollment) => enrollment.user_id);
 
-  const gradesFromDb =
+  const [gradesFromDb, course] = await Promise.all([
     assignmentIds.length && userIds.length
-      ? await AssignmentGrade.findAll({
+      ? AssignmentGrade.findAll({
           where: { assignment_id: assignmentIds, user_id: userIds },
         })
-      : [];
+      : [],
+    Course.findByPk(courseId, { attributes: ['drop_lowest_n'] }),
+  ]);
 
   const { grades, eligibleGradeKeys } = await effectiveGradesForGradebook(
     assignments,
@@ -566,7 +559,7 @@ async function buildGradebookStudents(assignments, enrollments, dropLowestN, cou
     assignments,
     enrollments,
     grades,
-    dropLowestN,
+    course?.drop_lowest_n,
     { submissionCounts, eligibleGradeKeys }
   );
 }
@@ -715,10 +708,11 @@ export function computeGradebookStudents(
       eligibleGradeKeys.has(`${user.id}-${item.assignment_id}`)
     ));
 
-    const dropCount = averageItems.length >= 4 ? dropLowestN : 0;
-    const remaining = averageItems
-      .sort((a, b) => a.percent - b.percent || a.assignment_id - b.assignment_id)
-      .slice(dropCount);
+    const remaining = dropLowest(
+      averageItems,
+      dropLowestN,
+      (a, b) => a.percent - b.percent || a.assignment_id - b.assignment_id
+    );
     const droppedAveragePercent = remaining.length > 0
       ? remaining.reduce((sum, item) => sum + item.percent, 0) / remaining.length
       : null;

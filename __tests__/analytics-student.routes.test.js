@@ -12,6 +12,7 @@ jest.unstable_mockModule('../models/index.js', () => ({
   AssignmentExtension: { findAll: jest.fn(async () => []) },
   AssignmentGrade: {},
   AssignmentQuestion: {},
+  Course: {},
   CourseEnrollment: { findAll: enrollmentFindAll },
   Submission: { findAll: submissionFindAll },
   User: {},
