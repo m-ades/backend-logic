@@ -36,6 +36,12 @@ export default function initCourse(sequelize) {
         allowNull: false,
         defaultValue: true,
       },
+      drop_lowest_n: {
+        type: DataTypes.SMALLINT,
+        allowNull: false,
+        defaultValue: 2,
+        validate: { isInt: true, min: 0, max: 10 },
+      },
       created_at: {
         type: DataTypes.DATE,
         allowNull: false,

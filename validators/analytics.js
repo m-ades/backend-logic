@@ -15,9 +15,3 @@ export const userIdParam = query('userId')
   .isInt({ gt: 0 })
   .toInt()
   .withMessage('userId must be a positive integer');
-
-export const dropLowestNParam = query('dropLowestN')
-  .optional()
-  .isInt({ min: 0 })
-  .toInt()
-  .withMessage('dropLowestN must be a non-negative integer');

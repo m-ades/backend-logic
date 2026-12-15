@@ -79,7 +79,10 @@ describe('computeGradebookStudents', () => {
     expect(student.dropped.average_percent).toBe(0.8);
   });
 
-  it('only includes past-due assignments in averages and drop logic', () => {
+  it.each([
+    [1, 1],
+    [2, 0.9],
+  ])('excludes future work when the course drops %i scores', (dropCount, expected) => {
     const past = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     const assignments = [
@@ -96,11 +99,11 @@ describe('computeGradebookStudents', () => {
       { user_id: 1, assignment_id: 3, final_score: 0, max_score: 100 },
     ];
 
-    const [student] = computeGradebookStudents(assignments, enrollments, grades, 1, {
+    const [student] = computeGradebookStudents(assignments, enrollments, grades, dropCount, {
       eligibleGradeKeys: eligibleFor(assignments, enrollments),
     });
 
-    expect(student.dropped.average_percent).toBeCloseTo(0.9, 6);
+    expect(student.dropped.average_percent).toBeCloseTo(expected, 6);
   });
 
   it('returns null averages when there are no past-due assignments', () => {

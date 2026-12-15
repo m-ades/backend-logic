@@ -1,5 +1,6 @@
 import { jest } from '@jest/globals';
 
+const Course = {};
 const CourseEnrollment = { findAll: jest.fn() };
 const AssignmentGrade = { findAll: jest.fn() };
 const AssignmentExtension = { findAll: jest.fn() };
@@ -12,6 +13,7 @@ const User = {};
 const sequelize = {};
 
 jest.unstable_mockModule('../models/index.js', () => ({
+  Course,
   CourseEnrollment,
   AssignmentGrade,
   AssignmentExtension,
@@ -55,7 +57,7 @@ describe('analytics helpers', () => {
       { user_id: 1, assignment_id: 3, final_score: 100, max_score: 100 },
     ]);
 
-    const avg = await computeClassAvgWithDrop(1, rows);
+    const avg = await computeClassAvgWithDrop(1, rows, 2);
 
     expect(avg).toBeCloseTo(50, 6);
   });
@@ -169,7 +171,7 @@ describe('analytics helpers', () => {
       });
 
       expect(student.dropped.average_percent).toBeCloseTo(expected, 6);
-      expect(await computeClassAvgWithDrop(1, assignments)).toBeCloseTo(expected * 100, 6);
+      expect(await computeClassAvgWithDrop(1, assignments, 3)).toBeCloseTo(expected * 100, 6);
     }
   });
 
@@ -195,10 +197,17 @@ describe('analytics helpers', () => {
 
     expect(student.assignments[0].final_score).toBe(80);
     expect(student.dropped.average_percent).toBeNull();
-    expect(await computeClassAvgWithDrop(1, assignments)).toBeNull();
+    expect(await computeClassAvgWithDrop(1, assignments, 3)).toBeNull();
   });
 
-  it('applies the drop rule as soon as four assignments are past their due dates', async () => {
+  it.each([
+    [0, 52.5],
+    [1, 190 / 3],
+    [2, 75],
+    [3, 90],
+    [4, 52.5],
+    [10, 52.5],
+  ])('uses the course drop count of %i for student and class averages', async (count, expected) => {
     const assignments = [1, 2, 3, 4].map((id) => ({
       id, is_locked: false, total_points: 100,
       due_date: new Date(Date.now() - 3600000), late_window_days: 3,
@@ -211,12 +220,12 @@ describe('analytics helpers', () => {
     AssignmentGrade.findAll.mockResolvedValue(grades);
 
     const effective = await effectiveGradesForGradebook(assignments, enrollments, grades, 1);
-    const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, 3, {
+    const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, count, {
       eligibleGradeKeys: effective.eligibleGradeKeys,
     });
 
-    expect(student.dropped.average_percent).toBeCloseTo(0.9, 6);
-    expect(await computeClassAvgWithDrop(1, assignments)).toBeCloseTo(90, 6);
+    expect(student.dropped.average_percent).toBeCloseTo(expected / 100, 6);
+    expect(await computeClassAvgWithDrop(1, assignments, count)).toBeCloseTo(expected, 6);
   });
 
   it('ignores assignments with no questions in the class average', async () => {
@@ -232,7 +241,7 @@ describe('analytics helpers', () => {
     ]);
 
     // the questionless assignment must not drag the student to 50
-    expect(await computeClassAvgWithDrop(1, rows)).toBeCloseTo(100, 6);
+    expect(await computeClassAvgWithDrop(1, rows, 2)).toBeCloseTo(100, 6);
   });
 
   it.each([
@@ -257,14 +266,14 @@ describe('analytics helpers', () => {
     expect(effective.eligibleGradeKeys.size).toBe(0);
     expect(student.assignments).toHaveLength(1);
     expect(student.dropped.average_percent).toBeNull();
-    expect(await computeClassAvgWithDrop(1, assignments)).toBeNull();
+    expect(await computeClassAvgWithDrop(1, assignments, 3)).toBeNull();
   });
 
   it.each([
     ['preserves an earned zero', [0], 0],
     ['preserves a missing past due zero', [null], 0],
     ['does not trigger dropping with only two scored assignments', [40, 100], 0.7],
-    ['keeps all three scores', [20, 40, 90], 0.5],
+    ['keeps all three scores until a fourth qualifies', [20, 40, 90], 0.5],
     ['drops three scores including missing work', [80, 40, 90, null, 60], 0.85],
   ])('%s when an empty assignment is present', async (_name, scores, average) => {
     const past = new Date(Date.now() - 86400000);
@@ -290,7 +299,7 @@ describe('analytics helpers', () => {
     expect(effective.grades.some((grade) => grade.assignment_id === 99)).toBe(false);
     expect(student.assignments).toHaveLength(assignments.length);
     expect(student.dropped.average_percent).toBeCloseTo(average, 6);
-    expect(await computeClassAvgWithDrop(1, assignments)).toBeCloseTo(average * 100, 6);
+    expect(await computeClassAvgWithDrop(1, assignments, 3)).toBeCloseTo(average * 100, 6);
   });
 
   it('leaves an extended student out of the class average', async () => {
@@ -307,7 +316,7 @@ describe('analytics helpers', () => {
     ]);
 
     // student 2's extension has not lapsed, so only student 1 counts
-    const avg = await computeClassAvgWithDrop(1, rows);
+    const avg = await computeClassAvgWithDrop(1, rows, 2);
 
     expect(avg).toBeCloseTo(80, 6);
   });
