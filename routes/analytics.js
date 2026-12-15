@@ -293,7 +293,7 @@ router.get(
     if (!(await requireInstructorOrAdmin(courseId, req.user.id))) {
       return res.status(403).json({ message: 'Instructor or admin access required' });
     }
-    const dropLowestN = req.query.dropLowestN ?? 2;
+    const dropLowestN = 3;
     // assignment list + per-student stats together
 
     const assignments = await fetchGradebookAssignments(courseId);
@@ -345,7 +345,7 @@ router.get(
     if (!(await requireInstructorOrAdmin(courseId, req.user.id))) {
       return res.status(403).json({ message: 'Instructor or admin access required' });
     }
-    const dropLowestN = req.query.dropLowestN ?? 2;
+    const dropLowestN = 3;
 
     // student rows + per-assignment scores
     const assignments = await fetchGradebookAssignments(courseId);
@@ -363,7 +363,7 @@ router.get(
   }
 });
 
-// class average after each adjusted due date with missing work zeroed and two lowest dropped
+// class average after each adjusted due date with missing work zeroed and three lowest dropped
 export async function computeClassAvgWithDrop(courseId, rows) {
   const now = new Date();
   const unlocked = (rows || []).filter((row) => !isAssignmentLocked(row));
@@ -429,7 +429,7 @@ export async function computeClassAvgWithDrop(courseId, rows) {
 
     if (percents.length === 0) continue;
     const sorted = percents.slice().sort((a, b) => a - b);
-    const afterDrop = sorted.length >= 3 ? sorted.slice(2) : sorted;
+    const afterDrop = sorted.length >= 4 ? sorted.slice(3) : sorted;
     sum += afterDrop.reduce((s, p) => s + p, 0) / afterDrop.length;
     count += 1;
   }
@@ -715,9 +715,7 @@ export function computeGradebookStudents(
       eligibleGradeKeys.has(`${user.id}-${item.assignment_id}`)
     ));
 
-    const dropCount = averageItems.length >= 3
-      ? Math.min(dropLowestN, averageItems.length - 1)
-      : 0;
+    const dropCount = averageItems.length >= 4 ? dropLowestN : 0;
     const remaining = averageItems
       .sort((a, b) => a.percent - b.percent || a.assignment_id - b.assignment_id)
       .slice(dropCount);

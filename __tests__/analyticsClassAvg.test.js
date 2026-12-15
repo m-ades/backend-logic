@@ -164,7 +164,7 @@ describe('analytics helpers', () => {
     ]) {
       AssignmentGrade.findAll.mockResolvedValue(grades);
       const effective = await effectiveGradesForGradebook(assignments, enrollments, grades, 1);
-      const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, 2, {
+      const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, 3, {
         eligibleGradeKeys: effective.eligibleGradeKeys,
       });
 
@@ -189,7 +189,7 @@ describe('analytics helpers', () => {
     Accommodation.findAll.mockResolvedValue([{ user_id: 1, extra_late_days: 2 }]);
 
     const effective = await effectiveGradesForGradebook(assignments, enrollments, grades, 1);
-    const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, 2, {
+    const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, 3, {
       eligibleGradeKeys: effective.eligibleGradeKeys,
     });
 
@@ -198,20 +198,20 @@ describe('analytics helpers', () => {
     expect(await computeClassAvgWithDrop(1, assignments)).toBeNull();
   });
 
-  it('applies the drop rule as soon as three assignments are past their due dates', async () => {
-    const assignments = [1, 2, 3].map((id) => ({
+  it('applies the drop rule as soon as four assignments are past their due dates', async () => {
+    const assignments = [1, 2, 3, 4].map((id) => ({
       id, is_locked: false, total_points: 100,
       due_date: new Date(Date.now() - 3600000), late_window_days: 3,
     }));
     const enrollments = [{ user_id: 1, User: { id: 1, username: 'student' } }];
-    const grades = [20, 40, 90].map((score, index) => ({
+    const grades = [20, 40, 90, 60].map((score, index) => ({
       user_id: 1, assignment_id: index + 1, final_score: score, max_score: 100,
     }));
     CourseEnrollment.findAll.mockResolvedValue(enrollments);
     AssignmentGrade.findAll.mockResolvedValue(grades);
 
     const effective = await effectiveGradesForGradebook(assignments, enrollments, grades, 1);
-    const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, 2, {
+    const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, 3, {
       eligibleGradeKeys: effective.eligibleGradeKeys,
     });
 
@@ -249,7 +249,7 @@ describe('analytics helpers', () => {
     AssignmentGrade.findAll.mockResolvedValue(grades);
 
     const effective = await effectiveGradesForGradebook(assignments, enrollments, grades, 1);
-    const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, 2, {
+    const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, 3, {
       eligibleGradeKeys: effective.eligibleGradeKeys,
     });
 
@@ -264,7 +264,8 @@ describe('analytics helpers', () => {
     ['preserves an earned zero', [0], 0],
     ['preserves a missing past due zero', [null], 0],
     ['does not trigger dropping with only two scored assignments', [40, 100], 0.7],
-    ['does not consume a dropped grade', [20, 40, 90], 0.9],
+    ['keeps all three scores', [20, 40, 90], 0.5],
+    ['drops three scores including missing work', [80, 40, 90, null, 60], 0.85],
   ])('%s when an empty assignment is present', async (_name, scores, average) => {
     const past = new Date(Date.now() - 86400000);
     const assignments = [
@@ -281,7 +282,7 @@ describe('analytics helpers', () => {
     AssignmentGrade.findAll.mockResolvedValue(grades);
 
     const effective = await effectiveGradesForGradebook(assignments, enrollments, grades, 1);
-    const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, 2, {
+    const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, 3, {
       eligibleGradeKeys: effective.eligibleGradeKeys,
     });
 
