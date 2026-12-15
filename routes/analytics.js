@@ -352,7 +352,7 @@ router.get(
   }
 });
 
-// class average after each adjusted due date with missing work zeroed and lowest dropped
+// average student percentages after applying individual deadlines and course drops
 export async function computeClassAvgWithDrop(courseId, rows, dropLowestN) {
   const now = new Date();
   const unlocked = (rows || []).filter((row) => !isAssignmentLocked(row));
@@ -656,7 +656,7 @@ function buildAssignmentMeta(assignments) {
   }));
 }
 
-// keeps all assignments visible and averages eligible assignment percentages after drops or returns null
+// show all assignments and return the average of eligible percentages after drops or null if none qualify
 export function computeGradebookStudents(
   assignments,
   enrollments,

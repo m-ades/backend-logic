@@ -200,7 +200,14 @@ describe('analytics helpers', () => {
     expect(await computeClassAvgWithDrop(1, assignments, 3)).toBeNull();
   });
 
-  it('drops three scores when four assignments are past their due dates', async () => {
+  it.each([
+    [0, 52.5],
+    [1, 190 / 3],
+    [2, 75],
+    [3, 90],
+    [4, 52.5],
+    [10, 52.5],
+  ])('uses the course drop count of %i for student and class averages', async (count, expected) => {
     const assignments = [1, 2, 3, 4].map((id) => ({
       id, is_locked: false, total_points: 100,
       due_date: new Date(Date.now() - 3600000), late_window_days: 3,
@@ -213,12 +220,12 @@ describe('analytics helpers', () => {
     AssignmentGrade.findAll.mockResolvedValue(grades);
 
     const effective = await effectiveGradesForGradebook(assignments, enrollments, grades, 1);
-    const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, 3, {
+    const [student] = computeGradebookStudents(assignments, enrollments, effective.grades, count, {
       eligibleGradeKeys: effective.eligibleGradeKeys,
     });
 
-    expect(student.dropped.average_percent).toBeCloseTo(0.9, 6);
-    expect(await computeClassAvgWithDrop(1, assignments, 3)).toBeCloseTo(90, 6);
+    expect(student.dropped.average_percent).toBeCloseTo(expected / 100, 6);
+    expect(await computeClassAvgWithDrop(1, assignments, count)).toBeCloseTo(expected, 6);
   });
 
   it('ignores assignments with no questions in the class average', async () => {
@@ -266,7 +273,7 @@ describe('analytics helpers', () => {
     ['preserves an earned zero', [0], 0],
     ['preserves a missing past due zero', [null], 0],
     ['does not trigger dropping with only two scored assignments', [40, 100], 0.7],
-    ['keeps at least one score', [20, 40, 90], 0.9],
+    ['keeps all three scores until a fourth qualifies', [20, 40, 90], 0.5],
     ['drops three scores including missing work', [80, 40, 90, null, 60], 0.85],
   ])('%s when an empty assignment is present', async (_name, scores, average) => {
     const past = new Date(Date.now() - 86400000);
