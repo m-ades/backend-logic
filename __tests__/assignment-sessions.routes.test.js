@@ -12,6 +12,7 @@ jest.unstable_mockModule('../models/index.js', () => ({
   AssignmentSession: { findAll, findByPk, update, create },
   Assignment: { findByPk: assignmentFindByPk },
   AssignmentQuestion: {},
+  Course: {},
   CourseEnrollment: { findOne: courseEnrollmentFindOne },
 }));
 
@@ -76,10 +77,18 @@ describe('assignment session routes', () => {
     update.mockReset();
     create.mockReset();
     assignmentFindByPk.mockReset().mockResolvedValue({ id: 9, course_id: 3 });
-    courseEnrollmentFindOne.mockReset().mockResolvedValue({ id: 1 });
+    courseEnrollmentFindOne.mockReset().mockResolvedValue({ role: 'student', Course: { is_active: true } });
   });
 
   describe('POST /', () => {
+    it.each([['student', 403], ['instructor', 201], ['ta', 201]])('checks archived access for %s', async (role, status) => {
+      courseEnrollmentFindOne.mockResolvedValue({ role, Course: { is_active: false } });
+      const res = await runHandlers(getRouteHandlers('/', 'post'), {
+        user: { id: 42 }, body: { assignment_id: 9 },
+      }, createRes());
+      expect(res.statusCode).toBe(status);
+    });
+
     it('creates a session for an enrolled caller', async () => {
       create.mockResolvedValueOnce({ id: 1, assignment_id: 9, user_id: 42 });
 

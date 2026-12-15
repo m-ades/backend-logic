@@ -13,12 +13,8 @@ jest.unstable_mockModule('../models/index.js', () => ({
   AssignmentDraft: { findAll, findByPk, update, create, findOne },
   AssignmentQuestion: { findByPk: assignmentQuestionFindByPk },
   Assignment: {},
+  Course: {},
   CourseEnrollment: { findOne: courseEnrollmentFindOne },
-}));
-
-jest.unstable_mockModule('../utils/authorization.js', () => ({
-  ensureSelfOrAdmin: () => true,
-  isSystemAdmin: (user) => Boolean(user?.is_system_admin),
 }));
 
 const assignmentDraftsRouter = (await import('../routes/assignment-drafts.js')).default;
@@ -86,7 +82,20 @@ describe('assignment draft routes', () => {
       id: 237,
       Assignment: { course_id: 3 },
     });
-    courseEnrollmentFindOne.mockReset().mockResolvedValue({ id: 1 });
+    courseEnrollmentFindOne.mockReset().mockResolvedValue({ role: 'student', Course: { is_active: true } });
+  });
+
+  it('keeps archived drafts readable but rejects saves and deletes', async () => {
+    courseEnrollmentFindOne.mockResolvedValue({ role: 'student', Course: { is_active: false } });
+    const draft = { id: 9, assignment_question_id: 237, user_id: 48, draft_data: {} };
+    findByPk.mockResolvedValue(draft);
+    const req = { user: { id: 48 }, params: { id: '9' }, body: draft };
+    const request = (path, method) => runHandlers(getRouteHandlers(path, method), req, createRes());
+    expect((await request('/:id', 'get')).body).toEqual(draft);
+    expect((await request('/', 'put')).statusCode).toBe(403);
+    expect((await request('/:id', 'delete')).statusCode).toBe(403);
+    expect((await request('/:id', 'put')).statusCode).toBe(403);
+    expect(update).not.toHaveBeenCalled();
   });
 
   it('lists only the caller\'s own drafts even for a system administrator', async () => {

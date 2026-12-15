@@ -50,7 +50,7 @@ router.post(
     // require fields that are definitely needed to accept a submission
     // load the question and its assignment for policy checks
     const assignmentQuestion = await AssignmentQuestion.findByPk(assignment_question_id, {
-      include: [{ model: Assignment, include: [{ model: Course, attributes: ['id', 'logic_system'] }] }],
+      include: [{ model: Assignment, include: [{ model: Course, attributes: ['id', 'logic_system', 'is_active'] }] }],
     });
 
     // 404
@@ -74,6 +74,10 @@ router.post(
 
     // staff can test grading before release and after the cutoff
     const isStaff = isCourseStaff(req.user, enrollment);
+
+    if (!isStaff && !assignment.Course?.is_active) {
+      return res.status(403).json({ message: 'Course is archived' });
+    }
 
     if (!isStaff && isAssignmentLocked(assignment)) {
       return res.status(403).json({ message: 'assignment is locked' });

@@ -7,7 +7,7 @@ import {
 } from '../validators/common.js';
 import { AssignmentDraft, AssignmentQuestion } from '../models/index.js';
 import { ensureSelfOrAdmin, isSystemAdmin } from '../utils/authorization.js';
-import { requireEnrollmentForAssignmentQuestion } from '../utils/enrollment.js';
+import { authorizeWorkRecord, requireQuestionWrite } from '../utils/enrollment.js';
 
 function ownDraftsFilter(req) {
   const own = { where: { user_id: req.user.id } };
@@ -31,21 +31,17 @@ function ownDraftsFilter(req) {
 
 const router = createCrudRouter(AssignmentDraft, {
   listFilter: ownDraftsFilter,
-  authorizeRecord: (req, record) => (
-    isSystemAdmin(req.user) || Number(record.user_id) === Number(req.user?.id)
-  ),
+  immutableFields: ['assignment_question_id'],
+  authorizeRecord: authorizeWorkRecord,
   authorizeCreate: (req) => Boolean(req.user),
   beforeCreate: async (req, payload) => {
     const effective = isSystemAdmin(req.user) ? payload : { ...payload, user_id: req.user.id };
-    await requireEnrollmentForAssignmentQuestion(req.user, effective.assignment_question_id);
+    await requireQuestionWrite(req.user, effective.assignment_question_id);
     return effective;
   },
-  beforeUpdate: async (req, payload, record) => {
-    const effective = isSystemAdmin(req.user) ? payload : { ...payload, user_id: record.user_id };
-    const assignmentQuestionId = effective.assignment_question_id ?? record.assignment_question_id;
-    await requireEnrollmentForAssignmentQuestion(req.user, assignmentQuestionId);
-    return effective;
-  },
+  beforeUpdate: (req, payload, record) => (
+    isSystemAdmin(req.user) ? payload : { ...payload, user_id: record.user_id }
+  ),
 });
 
 router.put(
@@ -63,7 +59,7 @@ router.put(
       return;
     }
     const effectiveUserId = isSystemAdmin(req.user) ? user_id : req.user.id;
-    await requireEnrollmentForAssignmentQuestion(req.user, assignment_question_id);
+    await requireQuestionWrite(req.user, assignment_question_id);
     const updated_at = new Date();
     const where = { assignment_question_id, user_id: effectiveUserId };
 

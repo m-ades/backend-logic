@@ -1,6 +1,7 @@
 import { jest } from '@jest/globals';
 import errorHandler from '../middleware/error-handler.js';
 
+const courseFindByPk = jest.fn().mockResolvedValue({ is_active: true });
 const findOne = jest.fn();
 const findAll = jest.fn();
 const createEnrollment = jest.fn();
@@ -40,6 +41,7 @@ jest.unstable_mockModule('../models/index.js', () => ({
   AssignmentQuestion: { findByPk: assignmentQuestionFindByPk },
   AssignmentQuestionOverride: { findAll: overrideFindAll, upsert: overrideUpsert },
   Submission: { findAll: submissionFindAll },
+  Course: { findByPk: courseFindByPk },
   CourseEnrollment: { findOne, findAll, create: createEnrollment },
   User: { findByPk, findOne: userFindOne, findAll: userFindAll, create: userCreate },
   sequelize: { transaction },
@@ -397,6 +399,17 @@ describe('instructor routes', () => {
   });
 
   describe('POST /courses/:id/students', () => {
+    it.each(['', '/bulk'])('rejects archived enrollment before account creation %s', async (suffix) => {
+      findByPk.mockResolvedValueOnce({ is_system_admin: true });
+      courseFindByPk.mockResolvedValueOnce({ is_active: false });
+      const student = { username: 'alice', password: 'pw' };
+      const res = await runHandlers(getRouteHandlers('/courses/:id/students' + suffix, 'post'), {
+        params: { id: '1' }, user: { id: 99 }, body: suffix ? { students: [student] } : student,
+      }, createRes());
+      expect(res.statusCode).toBe(403);
+      expect(userCreate).not.toHaveBeenCalled();
+    });
+
     it('creates the account and enrollment in one transaction', async () => {
       findByPk.mockResolvedValueOnce({ is_system_admin: true });
       userFindOne.mockResolvedValueOnce(null);

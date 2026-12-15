@@ -98,7 +98,7 @@ const runHandlers = async (handlers, req, res) => {
 const assignment = {
   id: 9,
   course_id: 3,
-  Course: { logic_system: 'fitch' },
+  Course: { is_active: true, logic_system: 'fitch' },
 };
 
 const invalidScopeQuestion = {
@@ -450,6 +450,16 @@ describe('question snapshot boundaries', () => {
       extensionFindOne.mockResolvedValue(null);
       overrideFindOne.mockResolvedValue(null);
       courseEnrollmentFindOne.mockResolvedValue({ id: 5 });
+    });
+
+    it('rejects archived submissions before grading', async () => {
+      assignmentQuestionFindByPk.mockResolvedValueOnce({
+        Assignment: { ...assignment, Course: { is_active: false } },
+      });
+      const res = await runHandlers(getRouteHandlers(validateRouter, '/submission', 'post'), submitRequest(), createRes());
+      expect(res.statusCode).toBe(403);
+      expect(res.body.message).toBe('Course is archived');
+      expect(submissionCreate).not.toHaveBeenCalled();
     });
 
     it('recounts inserts and regrades inside one locked transaction', async () => {

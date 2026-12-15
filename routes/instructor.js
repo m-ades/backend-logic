@@ -19,7 +19,7 @@ import {
   lockStudentGrades,
   recomputeAssignmentGrades,
 } from '../utils/grades.js';
-import { requireEnrollmentForCourse } from '../utils/enrollment.js';
+import { requireEnrollmentForCourse, requireOpenEnrollment } from '../utils/enrollment.js';
 import { formatDueDateEastern, parseDueDateForStorage } from '../utils/easternDate.js';
 import {
   hashPassword,
@@ -164,6 +164,7 @@ router.post(
       return res.status(403).json({ message: 'Instructor or admin access required' });
     }
 
+    await requireOpenEnrollment(courseId);
     const students = req.body.students || [];
     const results = {
       success: true,
@@ -233,6 +234,7 @@ router.post(
       return res.status(403).json({ message: 'Instructor or admin access required' });
     }
 
+    await requireOpenEnrollment(courseId);
     const { username, password } = req.body;
 
     const existing = await User.findOne({
