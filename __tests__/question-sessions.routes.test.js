@@ -10,11 +10,8 @@ jest.unstable_mockModule('../models/index.js', () => ({
   QuestionSession: { create, findByPk },
   AssignmentQuestion: { findByPk: assignmentQuestionFindByPk },
   Assignment: {},
+  Course: {},
   CourseEnrollment: { findOne: courseEnrollmentFindOne },
-}));
-
-jest.unstable_mockModule('../utils/authorization.js', () => ({
-  isSystemAdmin: (user) => Boolean(user?.is_system_admin),
 }));
 
 const questionSessionsRouter = (await import('../routes/question-sessions.js')).default;
@@ -78,8 +75,8 @@ describe('question sessions routes', () => {
   beforeEach(() => {
     create.mockReset();
     findByPk.mockReset();
-    assignmentQuestionFindByPk.mockReset();
-    courseEnrollmentFindOne.mockReset().mockResolvedValue({ id: 1 });
+    assignmentQuestionFindByPk.mockReset().mockResolvedValue({ Assignment: { course_id: 3 } });
+    courseEnrollmentFindOne.mockReset().mockResolvedValue({ role: 'student', Course: { is_active: true } });
   });
 
   describe('POST /', () => {
@@ -162,9 +159,20 @@ describe('question sessions routes', () => {
   });
 
   describe('POST /:id/close', () => {
+    it('rejects a close beacon after archiving', async () => {
+      const update = jest.fn();
+      findByPk.mockResolvedValue({ id: 5, user_id: 42, assignment_question_id: 10, update });
+      courseEnrollmentFindOne.mockResolvedValue({ role: 'student', Course: { is_active: false } });
+      const res = await runHandlers(getRouteHandlers('/:id/close', 'post'), {
+        params: { id: '5' }, user: { id: 42 },
+      }, createRes());
+      expect(res.statusCode).toBe(403);
+      expect(update).not.toHaveBeenCalled();
+    });
+
     it('marks an open session ended for its owner', async () => {
       const update = jest.fn().mockResolvedValue();
-      findByPk.mockResolvedValueOnce({ id: 5, user_id: 42, ended_at: null, update });
+      findByPk.mockResolvedValueOnce({ id: 5, user_id: 42, assignment_question_id: 10, ended_at: null, update });
 
       const handlers = getRouteHandlers('/:id/close', 'post');
       const req = { params: { id: '5' }, user: { id: 42, is_system_admin: false } };
@@ -176,7 +184,7 @@ describe('question sessions routes', () => {
 
     it('is idempotent - does not re-update an already-ended session', async () => {
       const update = jest.fn();
-      findByPk.mockResolvedValueOnce({ id: 5, user_id: 42, ended_at: new Date('2026-01-01'), update });
+      findByPk.mockResolvedValueOnce({ id: 5, user_id: 42, assignment_question_id: 10, ended_at: new Date('2026-01-01'), update });
 
       const handlers = getRouteHandlers('/:id/close', 'post');
       const req = { params: { id: '5' }, user: { id: 42, is_system_admin: false } };

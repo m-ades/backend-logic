@@ -2,7 +2,7 @@ import { param } from 'express-validator';
 import { createCrudRouter } from './crud.js';
 import { QuestionSession } from '../models/index.js';
 import { isSystemAdmin } from '../utils/authorization.js';
-import { requireEnrollmentForAssignmentQuestion } from '../utils/enrollment.js';
+import { authorizeWorkRecord, requireQuestionWrite } from '../utils/enrollment.js';
 import { handleValidationResult } from '../middleware/validation.js';
 
 // times use the server clock like submissions so a closing client only says how long ago it stopped
@@ -13,9 +13,8 @@ const closedAt = (record, endedMsAgo) => {
 
 const router = createCrudRouter(QuestionSession, {
   listFilter: (req) => (isSystemAdmin(req.user) ? {} : { where: { user_id: req.user.id } }),
-  authorizeRecord: (req, record) => (
-    isSystemAdmin(req.user) || Number(record.user_id) === Number(req.user?.id)
-  ),
+  immutableFields: ['assignment_question_id'],
+  authorizeRecord: authorizeWorkRecord,
   authorizeCreate: (req) => Boolean(req.user),
   beforeCreate: async (req, payload) => {
     const assignmentQuestionId = Number(payload.assignment_question_id);
@@ -25,17 +24,16 @@ const router = createCrudRouter(QuestionSession, {
       throw error;
     }
 
-    await requireEnrollmentForAssignmentQuestion(req.user, assignmentQuestionId);
+    await requireQuestionWrite(req.user, assignmentQuestionId);
     const session = { ...payload, started_at: new Date(), ended_at: null };
     return isSystemAdmin(req.user) ? session : { ...session, user_id: req.user.id };
   },
-  beforeUpdate: async (req, payload, record) => {
-    const { ended_ms_ago: endedMsAgo, ...fields } = payload;
-    const effective = isSystemAdmin(req.user) ? fields : { ...fields, user_id: record.user_id };
-    const assignmentQuestionId = effective.assignment_question_id ?? record.assignment_question_id;
-    await requireEnrollmentForAssignmentQuestion(req.user, assignmentQuestionId);
-    return { ...effective, started_at: record.started_at, ended_at: closedAt(record, endedMsAgo) };
-  },
+  beforeUpdate: (req, { ended_ms_ago, ...fields }, record) => ({
+    ...fields,
+    user_id: isSystemAdmin(req.user) ? fields.user_id ?? record.user_id : record.user_id,
+    started_at: record.started_at,
+    ended_at: closedAt(record, ended_ms_ago),
+  }),
 });
 
 /*
@@ -53,7 +51,7 @@ router.post(
       if (!record) {
         return res.status(204).end();
       }
-      if (!isSystemAdmin(req.user) && Number(record.user_id) !== Number(req.user?.id)) {
+      if (!(await authorizeWorkRecord(req, record, 'update'))) {
         return res.status(403).json({ message: 'Forbidden' });
       }
       if (!record.ended_at) {

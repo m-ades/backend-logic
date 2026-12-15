@@ -43,11 +43,12 @@ export async function autoSubmitIfPastDeadline(assignment, userId) {
     return { ran: false };
   }
 
+  const course = assignment.Course || await Course.findByPk(assignment.course_id, {
+    attributes: ['id', 'logic_system', 'is_active'],
+  });
+  if (!course?.is_active) return { ran: false };
   const questions = await AssignmentQuestion.findAll({
     where: { assignment_id: assignment.id },
-  });
-  const course = assignment.Course || await Course.findByPk(assignment.course_id, {
-    attributes: ['id', 'logic_system'],
   });
   const logicSystem = normalizeLogicSystem(course?.logic_system, LEGACY_LOGIC_SYSTEM);
 

@@ -8,6 +8,7 @@ const enrollmentFindOne = jest.fn();
 const userFindByPk = jest.fn();
 
 jest.unstable_mockModule('../models/index.js', () => ({
+  Course: {},
   Assignment: {},
   AssignmentExtension: {},
   AssignmentQuestion: {},

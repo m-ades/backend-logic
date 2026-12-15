@@ -11,6 +11,7 @@ jest.unstable_mockModule('../models/index.js', () => ({
   AssignmentQuestion: {},
   AssignmentQuestionOverride: {},
   Submission: {},
+  Course: {},
   CourseEnrollment: { findOne },
   User: { findByPk },
   sequelize: {},

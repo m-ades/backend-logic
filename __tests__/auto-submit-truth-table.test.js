@@ -32,13 +32,19 @@ describe('automatic truth table submission', () => {
     id: 2,
     course_id: 3,
     due_date: '2000-01-01T00:00:00Z',
-    Course: { logic_system: 'hurley' },
+    Course: { is_active: true, logic_system: 'hurley' },
   };
 
   beforeEach(() => {
     jest.clearAllMocks();
     createSubmission.mockImplementation(async (submission) => submission);
     findSubmitted.mockResolvedValue([]);
+  });
+
+  it('leaves archived drafts unsubmitted', async () => {
+    const archived = { ...assignment, Course: { is_active: false } };
+    await expect(autoSubmitIfPastDeadline(archived, 7)).resolves.toEqual({ ran: false });
+    expect(createSubmission).not.toHaveBeenCalled();
   });
 
   it.each([
