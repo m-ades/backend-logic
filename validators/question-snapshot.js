@@ -12,10 +12,7 @@ import {
 } from '@logic-app/logic-engine/proofArgumentExtractionJustifications.js';
 import { justParse } from '@logic-app/logic-engine/justification-parse.js';
 
-/*
-signals invalid author owned question data with status code 422
-must not consume an attempt or create an automatic submission
-*/
+// report invalid question data as 422 without consuming an attempt
 export class InvalidQuestionError extends Error {
   constructor(message) {
     super(`Invalid question: ${message}`);
@@ -200,8 +197,4 @@ export async function assertValidQuestionSnapshot(question, options = {}) {
   if (isFullyProvided && result?.successstatus !== 'correct') {
     throw new InvalidQuestionError('The fully provided proof is not valid.');
   }
-}
-
-export function isInvalidQuestionError(error) {
-  return error?.code === 'INVALID_QUESTION';
 }
