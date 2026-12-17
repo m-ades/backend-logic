@@ -1,7 +1,7 @@
 import checkDerivation from '@logic-app/logic-engine/checkers/derivation-hurley.js';
 import { getDerivationCheckerForLogicSystem } from '@logic-app/logic-engine/checkers/derivation-by-logic-system.js';
 import getFormulaClass from '@logic-app/logic-engine/symbolic/formula.js';
-import { validateLogicProblem } from '../validators/logic-engine.js';
+import { validateLogicProblem } from '../validators/logic-engine.ts';
 
 function buildProof({ conclusion, lines, premises = [] }) {
   return {

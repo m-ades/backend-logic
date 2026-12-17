@@ -2,7 +2,7 @@ import { gradeComponents, componentScorePercent } from '@logic-app/logic-engine/
 import { computeTruthTableAnswer } from '@logic-app/logic-engine/truthTableAnswer.js';
 import multipleChoice from '@logic-app/logic-engine/checkers/multiple-choice.js';
 import singleRowTruthTable from '@logic-app/logic-engine/checkers/single-row-truth-table.js';
-import { validateLogicProblem } from '../validators/logic-engine.js';
+import { validateLogicProblem } from '../validators/logic-engine.ts';
 
 describe('component grading', () => {
   it('keeps a single nested choice all or nothing', async () => {

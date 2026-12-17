@@ -11,7 +11,8 @@ import {
   Submission,
   sequelize,
 } from '../models/index.js';
-import { validateLogicProblem, resolveSnapshotPartialCredit } from '../validators/logic-engine.js';
+import { validateLogicProblem } from '../validators/logic-engine.ts';
+import { resolvePartialCredit } from '@logic-app/logic-engine/question.js';
 import { LEGACY_LOGIC_SYSTEM, normalizeLogicSystem } from '@logic-app/logic-engine/logicSystems.js';
 import { computeDeadlinePolicy } from '../utils/assignmentPolicy.js';
 import {
@@ -139,7 +140,7 @@ router.post(
     );
     const options = {
       logicSystem,
-      partialcredit: resolveSnapshotPartialCredit(questionSnapshot),
+      partialcredit: resolvePartialCredit(questionSnapshot),
     };
 
     // run the autograder to score the submission

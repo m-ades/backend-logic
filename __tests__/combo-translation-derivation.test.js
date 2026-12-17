@@ -1,4 +1,4 @@
-import { validateLogicProblem } from '../validators/logic-engine.js';
+import { validateLogicProblem } from '../validators/logic-engine.ts';
 
 function buildFlatProof({ conclusion, lines, premises = [] }) {
   return {

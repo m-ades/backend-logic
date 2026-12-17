@@ -10,6 +10,7 @@ import {
   describeProvidedJustification,
   findEmptyProofLine,
 } from '@logic-app/logic-engine/proofArgumentExtractionJustifications.js';
+import { getQuestionType } from '@logic-app/logic-engine/question.js';
 import { justParse } from '@logic-app/logic-engine/justification-parse.js';
 
 /*
@@ -23,10 +24,6 @@ export class InvalidQuestionError extends Error {
     this.code = 'INVALID_QUESTION';
     this.status = 422;
   }
-}
-
-function getQuestionType(question) {
-  return question?.type || question?.problemType || question?.logic_problem_type;
 }
 
 function requireFormulaList(value, label, Formula) {
@@ -110,8 +107,7 @@ rejects invalid questions before saving or grading with an invalid question erro
 unrelated question types pass through unchanged
 */
 export async function assertValidQuestionSnapshot(question, options = {}) {
-  const type = getQuestionType(question);
-  if (type !== 'proof-argument-extraction') return;
+  if (getQuestionType(question) !== 'proof-argument-extraction') return;
 
   const logicSystem = normalizeLogicSystem(options.logicSystem, LEGACY_LOGIC_SYSTEM);
   const notation = options.notation || getLogicSystem(logicSystem, LEGACY_LOGIC_SYSTEM).derivationSystem;
