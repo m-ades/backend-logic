@@ -1,18 +1,23 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, renameSync, readFileSync, rmSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdirSync, mkdtempSync, renameSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve, join } from 'node:path';
+import { backend, buildLogicEngine, packLogicEngine } from './build-logic-engine.mjs';
 
-const backend = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const frontend = resolve(process.argv[2] || resolve(backend, '../frontend'));
 const vendor = resolve(frontend, 'vendor');
 const manifest = JSON.parse(readFileSync(resolve(frontend, 'package.json')));
 mkdirSync(vendor, { recursive: true });
-const [packed] = JSON.parse(execFileSync('npm', [
-  'pack', '--json', '--ignore-scripts', '--pack-destination', vendor,
-], { cwd: resolve(backend, 'packages/logic-engine'), encoding: 'utf8' }));
-const filename = `logic-engine-${packed.shasum}.tgz`;
-renameSync(resolve(vendor, packed.filename), resolve(vendor, filename));
+const temporary = mkdtempSync(join(tmpdir(), 'logic-engine-export-'));
+let filename;
+try {
+  buildLogicEngine(temporary);
+  const packed = packLogicEngine(temporary, '--pack-destination', vendor);
+  filename = `logic-engine-${packed.shasum}.tgz`;
+  renameSync(resolve(vendor, packed.filename), resolve(vendor, filename));
+} finally {
+  rmSync(temporary, { recursive: true, force: true });
+}
 execFileSync('npm', [
   'install', `./vendor/${filename}`, '--offline', '--ignore-scripts', '--no-audit', '--no-fund',
 ], { cwd: frontend, stdio: 'inherit' });
