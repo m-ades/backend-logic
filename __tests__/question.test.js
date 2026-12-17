@@ -12,7 +12,7 @@ describe('parseQuestion', () => {
     [{ type: 'evaluate-truth', evaluateTruth: 'A', statement: 'B' }, { statement: 'A' }],
     [{ type: 'single-row-truth-table', evaluateTruth: 'A', statement: 'B' }, { statement: 'B' }],
     [{ type: 'symbolic-translation', translationAnswer: 'A', symbolization_key: ['A: a'] }, { answer: 'A', symbolizationKey: ['A: a'] }],
-    [{ type: 'multiple-choice', subquestions: [], questions: [{ answerIndex: 1 }] }, { subquestions: [{ answerIndex: 1 }] }],
+    [{ type: 'multiple-choice', questions: [{ answerIndex: 1 }] }, { subquestions: [{ answerIndex: 1 }] }],
     [{ type: 'nonclassical-truth-table', truth_value_cycle: ['T', 'F'] }, { truthValueToggle: ['T', 'F'] }],
     [{ text: 'Prove it', legend_text: 'A: a' }, { prompt: '', description: 'Prove it', legend: 'A: a' }],
   ])('reads %j', (snapshot, expected) => {

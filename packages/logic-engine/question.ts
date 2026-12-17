@@ -1,5 +1,3 @@
-import { getCompositeSubquestions } from './multiple-choice-utils.ts';
-
 export const QUESTION_TYPES = [
   'derivation',
   'derivation-hurley',
@@ -355,6 +353,18 @@ export function resolvePartialCredit(snapshot: unknown): boolean {
   return grantsPartialCredit({ partialcredit, ...storedOptions(stored) });
 }
 
+// getCompositeSubquestions and getStandaloneAnswerKey pick between these when a question has several
+const storedChoices = (stored: StoredQuestion) => ({
+  choices: firstList(stored.choices),
+  multiSelect: stored.multiSelect,
+  subquestions: stored.subquestions || stored.questions,
+  questions: stored.questions,
+  multipleChoice: stored.multipleChoice,
+  answer: stored.answer as AnswerKey['answer'],
+  answerIndex: stored.answerIndex,
+  answerIndices: stored.answerIndices,
+});
+
 // reads any saved snapshot, old field names included, and never throws
 export function parseQuestion(snapshot: unknown): Question {
   const stored = asStored(snapshot);
@@ -393,7 +403,7 @@ export function parseQuestion(snapshot: unknown): Question {
     case 'formula-truth-table':
     case 'equivalence-truth-table':
     case 'argument-truth-table':
-      return { ...base, type, answer: stored.answer };
+      return { ...base, type, answer: stored.answer ?? null };
     case 'partial-truth-table':
       return { ...base, type, statement: stored.statement || stored.formula || '', row: stored.row };
     case 'single-row-truth-table':
@@ -450,18 +460,4 @@ export function parseQuestion(snapshot: unknown): Question {
         ruleset: stored.ruleset,
       };
   }
-}
-
-function storedChoices(stored: StoredQuestion) {
-  const subquestions = getCompositeSubquestions(stored);
-  return {
-    choices: firstList(stored.choices),
-    multiSelect: stored.multiSelect,
-    // a blank answer grades differently under an empty list than under none so keep whichever was saved
-    subquestions: subquestions.length > 0 ? subquestions : stored.subquestions || stored.questions,
-    multipleChoice: stored.multipleChoice,
-    answer: stored.answer as AnswerKey['answer'],
-    answerIndex: stored.answerIndex,
-    answerIndices: stored.answerIndices,
-  };
 }
