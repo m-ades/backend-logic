@@ -10,10 +10,11 @@ const source = resolve(backend, 'packages/logic-engine');
 export function buildLogicEngine(directory) {
   execFileSync(resolve(backend, 'node_modules/.bin/tsc'), ['-p', source, '--outDir', directory], { stdio: 'inherit' });
   const manifest = JSON.parse(readFileSync(resolve(source, 'package.json')));
-  writeFileSync(
-    resolve(directory, 'package.json'),
-    `${JSON.stringify({ ...manifest, exports: { './*': './*' } }, null, 2)}\n`
+  // the built files already sit at the .js paths the source maps to .ts
+  const exports = Object.fromEntries(
+    Object.entries(manifest.exports).filter(([, target]) => !target?.endsWith('.ts'))
   );
+  writeFileSync(resolve(directory, 'package.json'), `${JSON.stringify({ ...manifest, exports }, null, 2)}\n`);
 }
 
 export function packLogicEngine(directory, ...args) {
