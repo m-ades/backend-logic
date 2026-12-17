@@ -18,6 +18,7 @@ if ((typeof process !== 'undefined') && process?.appsettings?.defaultnotation) {
     defaultnotation = process.appsettings.defaultnotation;
 }
 
+/** @type {import('../checkerTypes.ts').Checkers['combo-translation-derivation']} */
 export default async function(
     question, answer, givenans, partialcredit, cheat, options
 ) {

@@ -75,6 +75,7 @@ function progresslinesin(deriv, errors, rules, notationname = defaultnotation) {
     return ttl;
 }
 
+/** @type {import('../checkerTypes.ts').Checkers['derivation-calgary']} */
 export default async function(
     question, answer, givenans, partialcredit, cheat, options
 ) {

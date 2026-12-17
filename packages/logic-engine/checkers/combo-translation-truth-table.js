@@ -19,6 +19,7 @@ if ((typeof process !== 'undefined') && process?.appsettings?.defaultnotation) {
     defaultnotation = process.appsettings.defaultnotation;
 }
 
+/** @type {import('../checkerTypes.ts').Checkers['combo-translation-truth-table']} */
 export default async function(
     question, answer, givenans, partialcredit, cheat, options
 ) {

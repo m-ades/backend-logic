@@ -218,6 +218,7 @@ function checkTranslationAnswer(ansstr, givenstr, pred = true,
     return { correct: true, determinate: true, message: '' };
 }
 
+/** @type {import('../checkerTypes.ts').Checkers['symbolic-translation']} */
 export default async function(
     question, answer, givenans, partialcredit, cheat, options
 ) {

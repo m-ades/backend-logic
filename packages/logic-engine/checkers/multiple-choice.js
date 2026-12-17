@@ -37,6 +37,7 @@ function sameSet(a, b) {
 }
 
 // accepts either composite field name and treats missing selections as incorrect
+/** @type {import('../checkerTypes.ts').Checkers['multiple-choice']} */
 export default async function(
     question, answer, givenans, partialcredit, cheat, options
 ) {

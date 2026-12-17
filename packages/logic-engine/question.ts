@@ -320,10 +320,6 @@ const asStored = (snapshot: unknown): StoredQuestion => (
 
 const firstList = <Item>(...values: (Item[] | undefined)[]): Item[] => values.find(Array.isArray) ?? [];
 
-const storedType = (stored: StoredQuestion): string => (
-  stored.type || stored.problemType || stored.logic_problem_type || 'derivation'
-);
-
 const storedOptions = (stored: StoredQuestion): QuestionOptions => ({
   ...stored.options,
   ...stored.truthTable?.options,
@@ -338,7 +334,10 @@ const isTruthTableKind = (kind: string): kind is TruthTableKind => (
   kind === 'formula' || kind === 'equivalence' || kind === 'argument'
 );
 
-export const getQuestionType = (snapshot: unknown): string => storedType(asStored(snapshot));
+export function getQuestionType(snapshot: unknown): string {
+  const stored = asStored(snapshot);
+  return stored.type || stored.problemType || stored.logic_problem_type || 'derivation';
+}
 
 export function grantsPartialCredit(options: QuestionOptions): boolean {
   return Boolean(options.partialcredit ?? options.partialCredit ?? options.partial_credit);
@@ -359,7 +358,7 @@ export function resolvePartialCredit(snapshot: unknown): boolean {
 // reads any saved snapshot, old field names included, and never throws
 export function parseQuestion(snapshot: unknown): Question {
   const stored = asStored(snapshot);
-  const type = storedType(stored);
+  const type = getQuestionType(stored);
   const base: QuestionBase = {
     prompt: stored.prompt || '',
     description: stored.prompt || stored.description || stored.text || '',
