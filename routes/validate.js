@@ -12,7 +12,6 @@ import {
   sequelize,
 } from '../models/index.js';
 import { validateLogicProblem } from '../validators/logic-engine.ts';
-import { resolvePartialCredit } from '@logic-app/logic-engine/question.js';
 import { LEGACY_LOGIC_SYSTEM, normalizeLogicSystem } from '@logic-app/logic-engine/logicSystems.js';
 import { computeDeadlinePolicy } from '../utils/assignmentPolicy.js';
 import {
@@ -132,22 +131,16 @@ router.post(
       return res.status(400).json({ message: `Next attempt must be ${nextAttempt}` });
     }
 
-    // validator options from the course and question snapshot
-    const questionSnapshot = assignmentQuestion.question_snapshot || {};
     const logicSystem = normalizeLogicSystem(
       assignmentQuestion.Assignment?.Course?.logic_system,
       LEGACY_LOGIC_SYSTEM
     );
-    const options = {
-      logicSystem,
-      partialcredit: resolvePartialCredit(questionSnapshot),
-    };
 
     // run the autograder to score the submission
     const validation = await validateLogicProblem({
-      question: questionSnapshot,
+      question: assignmentQuestion.question_snapshot || {},
       submission: submission_data,
-      options,
+      options: { logicSystem },
     });
 
     // attempt recount submission and grade commit together under the student's grade lock

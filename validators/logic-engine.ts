@@ -5,7 +5,7 @@ import getFormulaClass from '@logic-app/logic-engine/symbolic/formula.js';
 import { libtf } from '@logic-app/logic-engine/symbolic/libsemantics.js';
 import { computeTruthTableAnswer, type TruthTableAnswers } from '@logic-app/logic-engine/truthTableAnswer.js';
 import { getLogicSystem } from '@logic-app/logic-engine/logicSystems.js';
-import { grantsPartialCredit, parseQuestion } from '@logic-app/logic-engine/question.js';
+import { parseQuestion } from '@logic-app/logic-engine/question.js';
 import type {
   ChoiceAnswer,
   EvaluateTruthQuestion,
@@ -232,9 +232,8 @@ const invalidSubmission = (): CheckerResult => ({
 });
 
 async function gradeQuestion(
-  question: Question, submission: unknown, options: QuestionOptions
+  question: Question, submission: unknown, options: QuestionOptions, partialcredit: boolean
 ): Promise<CheckerResult> {
-  const partialcredit = grantsPartialCredit(options);
   const check = async <Asked, Answer, Submission>(
     checker: Checker<Asked, Answer, Submission, unknown>,
     asked: Asked,
@@ -248,13 +247,11 @@ async function gradeQuestion(
     case 'derivation':
       return check(
         getDerivationCheckerForLogicSystem(options.logicSystem),
-        question, question.answer ?? null, normalizeDerivationSubmission(submission)
+        question, null, normalizeDerivationSubmission(submission)
       );
     case 'derivation-hurley':
     case 'derivation-calgary':
-      return check(
-        checkers[question.type], question, question.answer ?? null, normalizeDerivationSubmission(submission)
-      );
+      return check(checkers[question.type], question, null, normalizeDerivationSubmission(submission));
     case 'truth-table':
       switch (question.kind) {
         case 'formula':
@@ -362,7 +359,8 @@ export async function validateLogicProblem({
     process.appsettings.defaultnotation = mergedOptions.notation;
   }
 
-  const result = await gradeQuestion(question, submission, mergedOptions);
+  const partialcredit = Boolean(options.partialcredit ?? question.partialCredit);
+  const result = await gradeQuestion(question, submission, mergedOptions, partialcredit);
   return {
     isCorrect: result.successstatus === 'correct',
     score: result.score,

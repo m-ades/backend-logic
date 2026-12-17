@@ -9,7 +9,6 @@ import {
   sequelize,
 } from '../models/index.js';
 import { validateLogicProblem } from '../validators/logic-engine.ts';
-import { resolvePartialCredit } from '@logic-app/logic-engine/question.js';
 import { isInvalidQuestionError } from '../validators/question-snapshot.js';
 import { LEGACY_LOGIC_SYSTEM, normalizeLogicSystem } from '@logic-app/logic-engine/logicSystems.js';
 import { computeDeadlinePolicy } from './assignmentPolicy.js';
@@ -71,18 +70,12 @@ export async function autoSubmitIfPastDeadline(assignment, userId) {
       continue;
     }
 
-    const questionSnapshot = question.question_snapshot || {};
-    const options = {
-      logicSystem,
-      partialcredit: resolvePartialCredit(questionSnapshot),
-    };
-
     let validation;
     try {
       validation = await validateLogicProblem({
-        question: questionSnapshot,
+        question: question.question_snapshot || {},
         submission: draft.draft_data,
-        options,
+        options: { logicSystem },
       });
     } catch (error) {
       if (!isInvalidQuestionError(error)) throw error;

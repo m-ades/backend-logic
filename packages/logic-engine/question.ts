@@ -123,6 +123,8 @@ export interface AssumptionScope {
 }
 
 export type SymbolizationEntry = string | { symbol?: string; meaning?: string };
+// older questions keep the whole key in one string
+export type SymbolizationKey = SymbolizationEntry[] | string;
 
 /*
 every name a saved question has used for its fields
@@ -161,8 +163,8 @@ export interface StoredQuestion {
   row?: TruthValue[];
   sentence?: string;
   question?: string;
-  symbolizationKey?: SymbolizationEntry[];
-  symbolization_key?: SymbolizationEntry[];
+  symbolizationKey?: SymbolizationKey;
+  symbolization_key?: SymbolizationKey;
   translationAnswer?: string;
   multipleChoice?: ChoiceFields;
   subquestions?: Subquestion[];
@@ -203,8 +205,6 @@ export interface DerivationQuestion extends QuestionBase {
   conc?: string;
   ruleset?: Ruleset;
   ruleSet?: Ruleset;
-  // a model proof the fitch checker measures partial credit against
-  answer?: Proof;
 }
 
 interface TruthTableQuestionOf<Kind extends TruthTableKind> extends QuestionBase {
@@ -252,7 +252,7 @@ export interface ChoiceTableQuestion extends QuestionBase, ChoiceFields {
 export interface SymbolicTranslationQuestion extends QuestionBase {
   type: 'symbolic-translation';
   sentence: string;
-  symbolizationKey: SymbolizationEntry[];
+  symbolizationKey: SymbolizationKey;
   answer?: string;
 }
 
@@ -337,10 +337,6 @@ export function getQuestionType(snapshot: unknown): string {
   return stored.type || stored.problemType || stored.logic_problem_type || 'derivation';
 }
 
-export function grantsPartialCredit(options: QuestionOptions): boolean {
-  return Boolean(options.partialcredit ?? options.partialCredit ?? options.partial_credit);
-}
-
 /*
 takes the first name set at the top level then in options then in the truth table options
 but a lowercase partialcredit in either options overrides the top level
@@ -350,14 +346,15 @@ export function resolvePartialCredit(snapshot: unknown): boolean {
   const partialcredit = [stored, stored.options, stored.truthTable?.options, stored.truth_table?.options]
     .flatMap((source) => [source?.partialCredit, source?.partialcredit, source?.partial_credit])
     .find((value) => value != null);
-  return grantsPartialCredit({ partialcredit, ...storedOptions(stored) });
+  const options: QuestionOptions = { partialcredit, ...storedOptions(stored) };
+  return Boolean(options.partialcredit ?? options.partialCredit ?? options.partial_credit);
 }
 
 // getCompositeSubquestions and getStandaloneAnswerKey pick between these when a question has several
 const storedChoices = (stored: StoredQuestion) => ({
   choices: firstList(stored.choices),
   multiSelect: stored.multiSelect,
-  subquestions: stored.subquestions || stored.questions,
+  subquestions: stored.subquestions,
   questions: stored.questions,
   multipleChoice: stored.multipleChoice,
   answer: stored.answer as AnswerKey['answer'],
@@ -392,7 +389,6 @@ export function parseQuestion(snapshot: unknown): Question {
         conc: stored.conc,
         ruleset: stored.ruleset,
         ruleSet: stored.ruleSet,
-        answer: stored.answer as Proof,
       };
     case 'truth-table': {
       const truthTable = stored.truthTable || stored.truth_table || {};
@@ -432,7 +428,8 @@ export function parseQuestion(snapshot: unknown): Question {
         type,
         prompt: stored.prompt || stored.statement || stored.question || '',
         sentence: stored.sentence || '',
-        symbolizationKey: firstList(stored.symbolizationKey, stored.symbolization_key),
+        symbolizationKey: [stored.symbolizationKey, stored.symbolization_key]
+          .find((key) => Array.isArray(key) || (typeof key === 'string' && key !== '')) ?? [],
         answer: (stored.answer === undefined ? stored.translationAnswer : stored.answer) as string,
       };
     case 'multiple-choice':

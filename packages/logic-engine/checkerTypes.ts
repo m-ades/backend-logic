@@ -100,7 +100,7 @@ export interface ProofArgumentExtractionSubmission {
 }
 
 type DerivationChecker = Checker<
-  Pick<DerivationQuestion, 'prems' | 'conc' | 'ruleset'>, Proof | null, Proof
+  Pick<DerivationQuestion, 'prems' | 'conc' | 'ruleset'>, null, Proof
 >;
 type ChoiceChecker = Checker<ChoiceFields & { multipleChoice?: ChoiceFields }, AnswerKey['answer'], ChoiceSubmission>;
 
