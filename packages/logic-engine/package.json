@@ -6,6 +6,9 @@
   "license": "GPL-3.0-or-later",
   "exports": {
     "./test/*": null,
+    "./question.js": "./question.ts",
+    "./multiple-choice-utils.js": "./multiple-choice-utils.ts",
+    "./truthTableAnswer.js": "./truthTableAnswer.ts",
     "./*": "./*"
   },
   "files": [

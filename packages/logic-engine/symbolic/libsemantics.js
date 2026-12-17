@@ -80,17 +80,20 @@ function evaluateFormula(wff, interp, syntax, includeTokens) {
     return result;
 }
 
+/** @param {string} [notation] */
 libtf.evaluate = function(wff, interp, notation = undefined) {
     return evaluateFormula(wff, interp, getSyntax(notation), false);
 }
 
 // returns aligned tokens row values and main operator position for one interpretation
+/** @param {string} [notation] */
 export function evaluateWithTokens(wff, interp, notation = undefined) {
     return evaluateFormula(wff, interp, getSyntax(notation), true);
 }
 
 // fills in a truth table for one formula and determines if it
 // is a contradiction or tautology
+/** @param {string} [notation] */
 export function formulaTable(fml, notation = undefined) {
     const interps = libtf.allinterps([fml]);
     let taut = true;
@@ -106,6 +109,7 @@ export function formulaTable(fml, notation = undefined) {
 }
 
 // fills shared truth tables and checks mutual equivalence
+/** @param {string} [notation] */
 export function equivTablesMany(wffs, notation = undefined) {
     const interps = libtf.allinterps(wffs);
     let equiv = wffs.length >= 2;
@@ -123,6 +127,7 @@ export function equivTablesMany(wffs, notation = undefined) {
 }
 
 // preserves the pairwise logicpenguin interface
+/** @param {string} [notation] */
 export function equivTables(fmlA, fmlB, notation = undefined) {
     const { equiv, tables } = equivTablesMany([fmlA, fmlB], notation);
     const [A, B] = tables;
@@ -131,6 +136,7 @@ export function equivTables(fmlA, fmlB, notation = undefined) {
 
 // fills in the truth tables for the premises and conclusion of
 // an argument and determines its validity
+/** @param {string} [notation] */
 export function argumentTables(pwffs, cwff, notation = undefined) {
 
     const interps = libtf.allinterps([...pwffs,cwff]);
@@ -161,6 +167,7 @@ export function argumentTables(pwffs, cwff, notation = undefined) {
 
 // fills in truth tables for multiple formulas using shared interpretations
 // returns rows per subformula column (atoms first, then derived, then main)
+/** @param {string} [notation] */
 export function multiTables(wffs, notation = undefined) {
     const interps = libtf.allinterps(wffs);
     const tables = [];
@@ -181,6 +188,7 @@ export function multiTables(wffs, notation = undefined) {
 
 // determines truth tables for a problem in which the student
 // did their own translations and determines validity
+/** @param {string} [notation] */
 export function comboTables(wffs, index, notation = undefined) {
     const tables = [];
     const interps = libtf.allinterps(wffs);

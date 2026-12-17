@@ -9,7 +9,7 @@
 
 // composite multiple choice uses equal component credit when enabled
 
-import { getCompositeSubquestions, getSingleSelectAnswerIndex, getStandaloneAnswerKey, isMultiSelectSubquestion } from '../multiple-choice-utils.js';
+import { getCompositeSubquestions, getSingleSelectAnswerIndex, getStandaloneAnswerKey, isMultiSelectSubquestion } from '../multiple-choice-utils.ts';
 import { gradeComponents } from './component-grading.js';
 
 function normalizeIndex(value) {

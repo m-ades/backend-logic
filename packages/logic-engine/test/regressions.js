@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { checkers } from '../checkers.js';
-import { computeTruthTableAnswer, getTruthTableStatements } from '../truthTableAnswer.js';
+import { computeTruthTableAnswer, getTruthTableStatements } from '../truthTableAnswer.ts';
 import getFormulaClass from '../symbolic/formula.js';
 
 export const regressions = [
