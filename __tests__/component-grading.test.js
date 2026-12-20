@@ -9,9 +9,8 @@ describe('component grading', () => {
     for (const partialcredit of [true, false]) {
       for (const [selection, score] of [[1, 100], [0, 0], ['', 0]]) {
         const result = await validateLogicProblem({
-          question: { type: 'multiple-choice', subquestions: [{ answerIndex: 1 }] },
+          question: { type: 'multiple-choice', partialcredit, subquestions: [{ answerIndex: 1 }] },
           submission: { answers: [selection] },
-          options: { partialcredit },
         });
         expect(result.score).toBe(score);
         expect(result.result.score).toBe(score);
@@ -40,7 +39,7 @@ describe('component grading', () => {
     for (const fields of [{ subquestions }, { questions: subquestions }, { subquestions: [], questions: subquestions }]) {
       for (const [submission, score] of [[{ answers: [1, 0] }, 100], [{ answers: [1, 1] }, 50]]) {
         const result = await validateLogicProblem({
-          question: { type: 'multiple-choice', ...fields }, submission, options: { partialcredit: true },
+          question: { type: 'multiple-choice', partialcredit: true, ...fields }, submission,
         });
         expect(result.score).toBe(score);
         expect(result.result.successstatus).toBe(score === 100 ? 'correct' : 'partial');
@@ -71,9 +70,9 @@ describe('component grading', () => {
       [{ argumentLine: 'A // B', tableAns: table(expectedAnswer, false) }, 100],
     ]) {
       const result = await validateLogicProblem({
-        question: { type: 'combo-translation-truth-table', answer },
+        question: { type: 'combo-translation-truth-table', partialcredit, answer },
         submission,
-        options: { partialcredit, notation: 'hurley' },
+        options: { notation: 'hurley' },
       });
       expect(result.score).toBe(partialcredit || percentage === 100 ? percentage : 0);
       expect(result.score).toBe(result.result.score);
@@ -181,7 +180,6 @@ describe('component grading', () => {
     const result = await validateLogicProblem({
       question,
       submission: { answers: [0, 0, [0, 2]] },
-      options: { partialcredit: true },
     });
 
     expect(result.score).toBe(67);

@@ -24,7 +24,7 @@ export type SuccessStatus = 'correct' | 'partial' | 'incorrect' | 'indeterminate
 // line number to category to severity to message and how often it came up
 export type ProofErrors = Record<string, Record<string, Record<string, Record<string, number>>>>;
 
-export interface CheckerResult<Offcells = unknown> {
+export interface CheckerResult {
   successstatus: SuccessStatus;
   score: number;
   componentScores?: number[];
@@ -33,7 +33,7 @@ export interface CheckerResult<Offcells = unknown> {
   messages?: string[];
   transmessage?: string;
   errors?: ProofErrors;
-  offcells?: Offcells;
+  offcells?: unknown;
   qright?: boolean;
   rowdiff?: number;
 }
@@ -42,19 +42,14 @@ export interface CheckerOptions extends QuestionOptions {
   checkBlankJustifications?: boolean;
 }
 
-export type Checker<Question, Answer, Submission, Offcells = never> = (
+export type Checker<Question, Answer, Submission> = (
   question: Question,
   answer: Answer,
   givenans: Submission,
   partialcredit: boolean,
   cheat: boolean,
   options: CheckerOptions
-) => Promise<CheckerResult<Offcells>>;
-
-// row and column of a wrong cell
-export type Offcell = [number, number];
-export interface ArgumentOffcells { prems: Offcell[][]; conc: Offcell[] }
-export interface EquivalenceOffcells { tables: Offcell[][]; A: Offcell[]; B: Offcell[] }
+) => Promise<CheckerResult>;
 
 export interface SubmittedTable {
   // -1 is a blank cell
@@ -110,16 +105,16 @@ export interface Checkers {
   'derivation-hurley': DerivationChecker;
   'derivation-calgary': DerivationChecker;
   'formula-truth-table': Checker<
-    TruthTableQuestion | AnsweredTruthTableQuestion, TruthTableAnswers['formula'], TruthTableSubmission, Offcell[]
+    TruthTableQuestion | AnsweredTruthTableQuestion, TruthTableAnswers['formula'], TruthTableSubmission
   >;
   'equivalence-truth-table': Checker<
-    TruthTableQuestion | AnsweredTruthTableQuestion, TruthTableAnswers['equivalence'], TruthTableSubmission, EquivalenceOffcells
+    TruthTableQuestion | AnsweredTruthTableQuestion, TruthTableAnswers['equivalence'], TruthTableSubmission
   >;
   'argument-truth-table': Checker<
-    TruthTableQuestion | AnsweredTruthTableQuestion, TruthTableAnswers['argument'], TruthTableSubmission, ArgumentOffcells
+    TruthTableQuestion | AnsweredTruthTableQuestion, TruthTableAnswers['argument'], TruthTableSubmission
   >;
   'combo-translation-truth-table': Checker<
-    ComboTruthTableQuestion, string | ExpectedArgument | undefined, ComboTruthTableSubmission, ArgumentOffcells
+    ComboTruthTableQuestion, string | ExpectedArgument | undefined, ComboTruthTableSubmission
   >;
   'combo-translation-derivation': Checker<
     ComboDerivationQuestion, string | ExpectedArgument | undefined, ComboDerivationSubmission
@@ -131,9 +126,9 @@ export interface Checkers {
   'multiple-choice': ChoiceChecker;
   'indirect-truth-table': ChoiceChecker;
   'nonclassical-truth-table': ChoiceChecker;
-  'partial-truth-table': Checker<PartialTruthTableQuestion, null, RowSubmission, number[]>;
+  'partial-truth-table': Checker<PartialTruthTableQuestion, null, RowSubmission>;
   'evaluate-truth': Checker<EvaluateTruthQuestion, boolean, boolean>;
   'single-row-truth-table': Checker<
-    SingleRowTruthTableQuestion, { row: TruthRow; tv: boolean }, RowSubmission, number[]
+    SingleRowTruthTableQuestion, { row: TruthRow; tv: boolean }, RowSubmission
   >;
 }

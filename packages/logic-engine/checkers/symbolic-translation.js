@@ -12,13 +12,7 @@ import getFormulaClass from '../symbolic/formula.js';
 import tr from '../translate.js';
 import { equivtest } from '../symbolic/libequivalence.js';
 
-// try to read default notation from process settings if running
-// on a server
-let defaultnotation = 'hurley';
-if ((typeof process != 'undefined') &&
-    process?.appsettings?.defaultnotation) {
-    defaultnotation = process.appsettings.defaultnotation;
-}
+const defaultnotation = 'hurley';
 
 function checkTranslation(ansstr, givenstr, pred = true,
     notationname = defaultnotation) {

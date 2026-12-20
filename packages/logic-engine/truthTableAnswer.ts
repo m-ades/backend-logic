@@ -17,7 +17,6 @@ export interface TruthTableAnswers {
 
 interface TruthTableSource {
   truthTable?: TruthTable;
-  truth_table?: TruthTable;
   statement?: string;
 }
 
@@ -31,7 +30,7 @@ preserves premise order and places the conclusion last without mutation
 missing statements return an empty list
 */
 export function getTruthTableStatements(question: TruthTableSource): string[] {
-  const table = question.truthTable || question.truth_table || {};
+  const table = question.truthTable || {};
   if (Array.isArray(table.statements) && table.statements.length) return table.statements;
   if (Array.isArray(table.formulas) && table.formulas.length) return table.formulas;
   if (table.kind === 'argument') return table.right ? [...(table.lefts || []), table.right] : [];
@@ -45,18 +44,12 @@ builds semantic answers from truth table snapshots without mutation
 uses the supplied notation and defaults to hurley
 returns undefined for unknown kinds and propagates parser errors
 */
-export function computeTruthTableAnswer<Kind extends TruthTableKind>(
-  question: TruthTableSource & { kind: Kind }, options?: NotationOption
-): TruthTableAnswers[Kind];
-export function computeTruthTableAnswer(
-  question: TruthTableSource, options?: NotationOption
-): TruthTableAnswers[TruthTableKind] | undefined;
 export function computeTruthTableAnswer(
   question: TruthTableSource, options: NotationOption = {}
 ): TruthTableAnswers[TruthTableKind] | undefined {
   const notation = options.notation || 'hurley';
   const Formula = getFormulaClass(notation);
-  const truthTable = question.truthTable || question.truth_table || {};
+  const truthTable = question.truthTable || {};
   const kind = truthTable.kind || 'formula';
   const statements = getTruthTableStatements(question);
 

@@ -16,7 +16,7 @@
  */
 
 // normalize truth value for comparison (backend may use true/false or 1/0)
-function toBool(v) {
+export function toBool(v) {
     if (v === true || v === 1 || v === '1' || v === 'T' || v === 't') return true;
     if (v === false || v === 0 || v === '0' || v === 'F' || v === 'f') return false;
     return undefined;

@@ -40,7 +40,7 @@ omitted weights give equal shares and explicit weights accompany the result
 disabled partial credit zeros every score unless all components are correct
 invalid scores become zero and invalid weights throw a range error
 */
-/** @returns {import('../checkerTypes.ts').CheckerResult<any>} */
+/** @returns {import('../checkerTypes.ts').CheckerResult} */
 export function gradeComponents(componentScores, partialcredit, componentWeights) {
     const scores = normalizeScores(componentScores);
     const correct = scores.length > 0 && scores.every((score) => score === 1);

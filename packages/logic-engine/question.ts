@@ -123,8 +123,6 @@ export interface AssumptionScope {
 }
 
 export type SymbolizationEntry = string | { symbol?: string; meaning?: string };
-// older questions keep the whole key in one string
-export type SymbolizationKey = SymbolizationEntry[] | string;
 
 /*
 every name a saved question has used for its fields
@@ -163,8 +161,9 @@ export interface StoredQuestion {
   row?: TruthValue[];
   sentence?: string;
   question?: string;
-  symbolizationKey?: SymbolizationKey;
-  symbolization_key?: SymbolizationKey;
+  // older questions keep the whole key in one string
+  symbolizationKey?: SymbolizationEntry[] | string;
+  symbolization_key?: SymbolizationEntry[] | string;
   translationAnswer?: string;
   multipleChoice?: ChoiceFields;
   subquestions?: Subquestion[];
@@ -188,6 +187,7 @@ interface QuestionBase {
   // the prompt or whichever older name holds the instructions
   description: string;
   legend: string;
+  symbolizationKey: SymbolizationEntry[];
   solution?: unknown;
   options: QuestionOptions;
   partialCredit: boolean;
@@ -207,17 +207,12 @@ export interface DerivationQuestion extends QuestionBase {
   ruleSet?: Ruleset;
 }
 
-interface TruthTableQuestionOf<Kind extends TruthTableKind> extends QuestionBase {
+export interface TruthTableQuestion extends QuestionBase {
   type: 'truth-table';
-  kind: Kind;
+  kind: TruthTableKind;
   truthTable: TruthTable;
   statement?: string;
 }
-
-export type TruthTableQuestion =
-  | TruthTableQuestionOf<'formula'>
-  | TruthTableQuestionOf<'equivalence'>
-  | TruthTableQuestionOf<'argument'>;
 
 // names its checker as its type and is graded against the answer saved with it
 export interface AnsweredTruthTableQuestion extends QuestionBase {
@@ -252,7 +247,6 @@ export interface ChoiceTableQuestion extends QuestionBase, ChoiceFields {
 export interface SymbolicTranslationQuestion extends QuestionBase {
   type: 'symbolic-translation';
   sentence: string;
-  symbolizationKey: SymbolizationKey;
   answer?: string;
 }
 
@@ -341,13 +335,19 @@ export function getQuestionType(snapshot: unknown): string {
 takes the first name set at the top level then in options then in the truth table options
 but a lowercase partialcredit in either options overrides the top level
 */
-export function resolvePartialCredit(snapshot: unknown): boolean {
+function resolvePartialCredit(snapshot: unknown): boolean {
   const stored = asStored(snapshot);
   const partialcredit = [stored, stored.options, stored.truthTable?.options, stored.truth_table?.options]
     .flatMap((source) => [source?.partialCredit, source?.partialcredit, source?.partial_credit])
     .find((value) => value != null);
-  const options: QuestionOptions = { partialcredit, ...storedOptions(stored) };
-  return Boolean(options.partialcredit ?? options.partialCredit ?? options.partial_credit);
+  return Boolean(storedOptions(stored).partialcredit ?? partialcredit);
+}
+
+function readSymbolizationKey({ symbolizationKey, symbolization_key }: StoredQuestion): SymbolizationEntry[] {
+  const key = [symbolizationKey, symbolization_key]
+    .find((value) => Array.isArray(value) || (typeof value === 'string' && value !== '')) ?? [];
+  const entries = typeof key === 'string' ? key.split('\n').map((line) => line.trim()) : key;
+  return entries.filter(Boolean);
 }
 
 // getCompositeSubquestions and getStandaloneAnswerKey pick between these when a question has several
@@ -370,6 +370,7 @@ export function parseQuestion(snapshot: unknown): Question {
     prompt: stored.prompt || '',
     description: stored.prompt || stored.description || stored.text || '',
     legend: stored.legend || stored.legend_text || stored.legendText || '',
+    symbolizationKey: readSymbolizationKey(stored),
     solution: stored.solution,
     options: storedOptions(stored),
     partialCredit: resolvePartialCredit(stored),
@@ -428,8 +429,6 @@ export function parseQuestion(snapshot: unknown): Question {
         type,
         prompt: stored.prompt || stored.statement || stored.question || '',
         sentence: stored.sentence || '',
-        symbolizationKey: [stored.symbolizationKey, stored.symbolization_key]
-          .find((key) => Array.isArray(key) || (typeof key === 'string' && key !== '')) ?? [],
         answer: (stored.answer === undefined ? stored.translationAnswer : stored.answer) as string,
       };
     case 'multiple-choice':

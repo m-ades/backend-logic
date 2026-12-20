@@ -1,4 +1,4 @@
-import { parseQuestion, resolvePartialCredit } from '@logic-app/logic-engine/question.js';
+import { parseQuestion } from '@logic-app/logic-engine/question.js';
 
 describe('parseQuestion', () => {
   it.each([
@@ -12,6 +12,7 @@ describe('parseQuestion', () => {
     [{ type: 'evaluate-truth', evaluateTruth: 'A', statement: 'B' }, { statement: 'A' }],
     [{ type: 'single-row-truth-table', evaluateTruth: 'A', statement: 'B' }, { statement: 'B' }],
     [{ type: 'symbolic-translation', translationAnswer: 'A', symbolization_key: ['A: a'] }, { answer: 'A', symbolizationKey: ['A: a'] }],
+    [{ symbolizationKey: 'A: a\n\n B: b ' }, { symbolizationKey: ['A: a', 'B: b'] }],
     [{ type: 'multiple-choice', subquestions: [], questions: [{ answerIndex: 1 }] }, { subquestions: [], questions: [{ answerIndex: 1 }] }],
     [{ type: 'nonclassical-truth-table', truth_value_cycle: ['T', 'F'] }, { truthValueToggle: ['T', 'F'] }],
     [{ text: 'Prove it', legend_text: 'A: a' }, { prompt: '', description: 'Prove it', legend: 'A: a' }],
@@ -31,7 +32,7 @@ describe('parseQuestion', () => {
   });
 });
 
-describe('resolvePartialCredit', () => {
+describe('parseQuestion partial credit', () => {
   it.each([
     [{}, false],
     [{ partial_credit: true }, true],
@@ -41,6 +42,6 @@ describe('resolvePartialCredit', () => {
     [{ partialCredit: false, options: { partialcredit: true } }, true],
     [{ options: { partialcredit: true }, truthTable: { options: { partialcredit: false } } }, false],
   ])('resolves %j to %s', (snapshot, expected) => {
-    expect(resolvePartialCredit(snapshot)).toBe(expected);
+    expect(parseQuestion(snapshot).partialCredit).toBe(expected);
   });
 });

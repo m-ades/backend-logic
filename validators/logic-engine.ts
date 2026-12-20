@@ -3,10 +3,12 @@ import { checkers } from '@logic-app/logic-engine/checkers.js';
 import { getDerivationCheckerForLogicSystem } from '@logic-app/logic-engine/checkers/derivation-by-logic-system.js';
 import getFormulaClass from '@logic-app/logic-engine/symbolic/formula.js';
 import { libtf } from '@logic-app/logic-engine/symbolic/libsemantics.js';
-import { computeTruthTableAnswer, type TruthTableAnswers } from '@logic-app/logic-engine/truthTableAnswer.js';
+import { computeTruthTableAnswer } from '@logic-app/logic-engine/truthTableAnswer.js';
+import { toBool } from '@logic-app/logic-engine/checkers/truth-tables.js';
 import { getLogicSystem } from '@logic-app/logic-engine/logicSystems.js';
 import { parseQuestion } from '@logic-app/logic-engine/question.js';
 import type {
+  AnsweredTruthTableQuestion,
   ChoiceAnswer,
   EvaluateTruthQuestion,
   MultipleChoiceQuestion,
@@ -14,6 +16,7 @@ import type {
   Question,
   QuestionOptions,
   SingleRowTruthTableQuestion,
+  TruthTableQuestion,
 } from '@logic-app/logic-engine/question.js';
 import type {
   Checker,
@@ -27,14 +30,6 @@ import type {
   TruthTableSubmission,
 } from '@logic-app/logic-engine/checkerTypes.js';
 import { assertValidQuestionSnapshot } from './question-snapshot.js';
-
-declare global {
-  namespace NodeJS {
-    interface Process {
-      appsettings?: { defaultnotation?: string };
-    }
-  }
-}
 
 type Fields = Record<string, unknown>;
 
@@ -50,28 +45,16 @@ const unwrapAns = (submission: unknown): unknown => (
   isPlainObject(submission) && 'ans' in submission ? submission.ans : submission
 );
 
-// table rows to bools
-function normalizeTruthCell(value: unknown): boolean | -1 {
-  if (value === true || value === 'T' || value === 't' || value === 1 || value === '1') {
-    return true;
-  }
-  if (value === false || value === 'F' || value === 'f' || value === 0 || value === '0') {
-    return false;
-  }
-  return -1;
-}
-
 function normalizeBool(value: unknown): boolean | null {
   if (value === 'true') return true;
   if (value === 'false') return false;
-  const cell = normalizeTruthCell(value);
-  return cell === -1 ? null : cell;
+  return toBool(value) ?? null;
 }
 
 function normalizeTableData(table: unknown): SubmittedTable | null {
   if (!isPlainObject(table) || !Array.isArray(table.rows) || !table.rows.every(Array.isArray)) return null;
   return {
-    rows: table.rows.map((row: unknown[]) => row.map(normalizeTruthCell)),
+    rows: table.rows.map((row: unknown[]) => row.map((cell) => toBool(cell) ?? -1)),
     colhls: Array.isArray(table.colhls) ? table.colhls : [],
   };
 }
@@ -225,6 +208,9 @@ function evaluateStatement(
   return { row, tv: Boolean(tv) };
 }
 
+// the three table checkers as one type because the question picks between them at runtime
+type TruthTableChecker = Checker<TruthTableQuestion | AnsweredTruthTableQuestion, unknown, TruthTableSubmission>;
+
 const invalidSubmission = (): CheckerResult => ({
   successstatus: 'incorrect',
   score: 0,
@@ -232,15 +218,15 @@ const invalidSubmission = (): CheckerResult => ({
 });
 
 async function gradeQuestion(
-  question: Question, submission: unknown, options: QuestionOptions, partialcredit: boolean
+  question: Question, submission: unknown, options: QuestionOptions
 ): Promise<CheckerResult> {
   const check = async <Asked, Answer, Submission>(
-    checker: Checker<Asked, Answer, Submission, unknown>,
+    checker: Checker<Asked, Answer, Submission>,
     asked: Asked,
     answer: Answer,
     givenans: Submission | null
   ) => (
-    givenans === null ? invalidSubmission() : checker(asked, answer, givenans, partialcredit, false, options)
+    givenans === null ? invalidSubmission() : checker(asked, answer, givenans, question.partialCredit, false, options)
   );
 
   switch (question.type) {
@@ -253,39 +239,16 @@ async function gradeQuestion(
     case 'derivation-calgary':
       return check(checkers[question.type], question, null, normalizeDerivationSubmission(submission));
     case 'truth-table':
-      switch (question.kind) {
-        case 'formula':
-          return check(
-            checkers['formula-truth-table'],
-            question, computeTruthTableAnswer(question, options), normalizeTruthTableSubmission(submission)
-          );
-        case 'equivalence':
-          return check(
-            checkers['equivalence-truth-table'],
-            question, computeTruthTableAnswer(question, options), normalizeTruthTableSubmission(submission)
-          );
-        case 'argument':
-          return check(
-            checkers['argument-truth-table'],
-            question, computeTruthTableAnswer(question, options), normalizeTruthTableSubmission(submission)
-          );
-        default:
-          return question satisfies never;
-      }
+      return check(
+        checkers[`${question.kind}-truth-table`] as TruthTableChecker,
+        question, computeTruthTableAnswer(question, options), normalizeTruthTableSubmission(submission)
+      );
     case 'formula-truth-table':
-      return check(
-        checkers[question.type],
-        question, question.answer as TruthTableAnswers['formula'], normalizeTruthTableSubmission(submission)
-      );
     case 'equivalence-truth-table':
-      return check(
-        checkers[question.type],
-        question, question.answer as TruthTableAnswers['equivalence'], normalizeTruthTableSubmission(submission)
-      );
     case 'argument-truth-table':
       return check(
-        checkers[question.type],
-        question, question.answer as TruthTableAnswers['argument'], normalizeTruthTableSubmission(submission)
+        checkers[question.type] as TruthTableChecker,
+        question, question.answer, normalizeTruthTableSubmission(submission)
       );
     case 'partial-truth-table':
       return check(checkers[question.type], question, null, normalizeRowSubmission(submission));
@@ -354,13 +317,7 @@ export async function validateLogicProblem({
   }
   await assertValidQuestionSnapshot(snapshot, mergedOptions);
 
-  process.appsettings = process.appsettings || {};
-  if (mergedOptions.notation) {
-    process.appsettings.defaultnotation = mergedOptions.notation;
-  }
-
-  const partialcredit = Boolean(options.partialcredit ?? question.partialCredit);
-  const result = await gradeQuestion(question, submission, mergedOptions, partialcredit);
+  const result = await gradeQuestion(question, submission, mergedOptions);
   return {
     isCorrect: result.successstatus === 'correct',
     score: result.score,

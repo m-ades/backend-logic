@@ -16,11 +16,7 @@ import {
     getRulesetRestrictions,
 } from './derivation-rule-restrictions.js';
 
-// default notation from settings, but calgary otherwise
-let defaultnotation = 'calgary';
-if ((typeof process != "undefined") && (process?.appsettings?.defaultnotation)) {
-    defaultnotation = process.appsettings.defaultnotation;
-}
+const defaultnotation = 'calgary';
 
 function normalizeRuleName(rule, notationname = defaultnotation) {
     if (!rule) return '';
