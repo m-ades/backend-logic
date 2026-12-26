@@ -8,10 +8,9 @@ const assignmentFindByPk = jest.fn();
 const assignmentCreate = jest.fn();
 const assignmentQuestionFindAll = jest.fn();
 const assignmentQuestionOverrideFindAll = jest.fn();
-const assignmentDraftFindOne = jest.fn();
+const submissionCreate = jest.fn();
 const submissionFindAll = jest.fn();
 const requireInstructorOrAdmin = jest.fn();
-const autoSubmitIfPastDeadline = jest.fn();
 const sequelizeFn = jest.fn((name, value) => ({ name, value }));
 const sequelizeCol = jest.fn((value) => value);
 const sequelizeQuery = jest.fn();
@@ -29,7 +28,6 @@ jest.unstable_mockModule('../models/index.js', () => ({
     create: assignmentCreate,
     sequelize: { transaction },
   },
-  AssignmentDraft: { findOne: assignmentDraftFindOne },
   AssignmentExtension: { findOne: jest.fn(), findAll: assignmentExtensionFindAll },
   AssignmentGrade: {},
   AssignmentQuestion: { findAll: assignmentQuestionFindAll },
@@ -46,17 +44,13 @@ jest.unstable_mockModule('../models/index.js', () => ({
     upsert: jest.fn(),
     destroy: jest.fn(),
   },
-  Submission: { findAll: submissionFindAll },
+  Submission: { create: submissionCreate, findAll: submissionFindAll },
   User: {},
   sequelize: { fn: sequelizeFn, col: sequelizeCol, query: sequelizeQuery },
 }));
 
 jest.unstable_mockModule('../routes/instructor.js', () => ({
   requireInstructorOrAdmin,
-}));
-
-jest.unstable_mockModule('../utils/autoSubmit.js', () => ({
-  autoSubmitIfPastDeadline,
 }));
 
 jest.unstable_mockModule('../utils/grades.js', () => ({
@@ -144,10 +138,9 @@ describe('course and assignment auth', () => {
     assignmentCreate.mockReset();
     assignmentQuestionFindAll.mockReset();
     assignmentQuestionOverrideFindAll.mockReset();
-    assignmentDraftFindOne.mockReset();
+    submissionCreate.mockReset();
     submissionFindAll.mockReset();
     requireInstructorOrAdmin.mockReset();
-    autoSubmitIfPastDeadline.mockReset();
     lockAssignmentGrades.mockReset().mockResolvedValue(undefined);
     recomputeAssignmentGrades.mockReset().mockResolvedValue([]);
     transaction.mockClear();
@@ -468,7 +461,7 @@ describe('course and assignment auth', () => {
       expect(res.body).toEqual({ message: 'Enrollment required' });
     });
 
-    it('keeps assignment reads side effect free after the due date', async () => {
+    it('does not create submissions when a student reads an overdue assignment', async () => {
       assignmentFindByPk.mockResolvedValueOnce({
         id: 9,
         course_id: 3,
@@ -479,7 +472,9 @@ describe('course and assignment auth', () => {
       });
       requireInstructorOrAdmin.mockResolvedValueOnce(false);
       courseEnrollmentFindOne.mockResolvedValueOnce({ id: 14, role: 'student' });
-      assignmentQuestionFindAll.mockResolvedValueOnce([]);
+      assignmentQuestionFindAll.mockResolvedValueOnce([{ id: 21, assignment_id: 9 }]);
+      assignmentQuestionOverrideFindAll.mockResolvedValueOnce([]);
+      submissionFindAll.mockResolvedValueOnce([]);
 
       const handlers = getRouteHandlers(assignmentsRouter, '/:id', 'get');
       const req = {
@@ -490,7 +485,7 @@ describe('course and assignment auth', () => {
       const res = await runHandlers(handlers, req, createRes());
 
       expect(res.statusCode).toBe(200);
-      expect(autoSubmitIfPastDeadline).not.toHaveBeenCalled();
+      expect(submissionCreate).not.toHaveBeenCalled();
     });
 
     it('hides a locked assignment from an enrolled student', async () => {
