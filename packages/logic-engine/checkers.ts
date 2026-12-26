@@ -13,9 +13,10 @@ import singleRowTruthTable from './checkers/single-row-truth-table.js';
 import indirectTruthTable from './checkers/indirect-truth-table.js';
 import partialTruthTable from './checkers/partial-truth-table.js';
 import nonclassicalTruthTable from './checkers/nonclassical-truth-table.js';
+import type { Checkers } from './checkerTypes.ts';
 
 // maps supported problem types to the common checker contract
-export const checkers = {
+export const checkers: Checkers = {
   derivation: derivationHurley,
   'derivation-hurley': derivationHurley,
   'derivation-calgary': derivationCalgary,

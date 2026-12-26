@@ -6,10 +6,16 @@
   "license": "GPL-3.0-or-later",
   "exports": {
     "./test/*": null,
+    "./checkers.js": "./checkers.ts",
+    "./checkerTypes.js": "./checkerTypes.ts",
+    "./question.js": "./question.ts",
+    "./multiple-choice-utils.js": "./multiple-choice-utils.ts",
+    "./truthTableAnswer.js": "./truthTableAnswer.ts",
     "./*": "./*"
   },
   "files": [
     "*.js",
+    "*.d.ts",
     "checkers",
     "symbolic"
   ]

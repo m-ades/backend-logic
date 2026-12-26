@@ -40,7 +40,8 @@ Tables are not created on start. Build them from the Sequelize models in `models
 | `npm run dev` | Runs the server and restarts on file changes |
 | `npm start` | Runs the server |
 | `npm test` | Runs the Jest suites in `__tests__` |
-| `npm run export:logic-engine` | Packs the engine and installs it in the frontend |
+| `npm run typecheck` | Checks the types in the engine and validators |
+| `npm run export:logic-engine` | Builds and packs the engine and installs it in the frontend |
 | `npm run test:parity` | Checks that the frontend's copy matches the engine source |
 
 ## Working on the logic engine

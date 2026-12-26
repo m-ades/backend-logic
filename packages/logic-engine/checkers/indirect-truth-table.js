@@ -1,5 +1,6 @@
 import multipleChoice from './multiple-choice.js';
 
+/** @type {import('../checkerTypes.ts').Checkers['indirect-truth-table']} */
 export default async function(
   question, answer, givenans, partialcredit, cheat, options
 ) {

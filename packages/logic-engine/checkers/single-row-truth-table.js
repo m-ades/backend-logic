@@ -17,6 +17,7 @@ function normalizeCell(value) {
     return null;
 }
 
+/** @type {import('../checkerTypes.ts').Checkers['single-row-truth-table']} */
 export default async function(
     question, answer, givenans, partialcredit, cheat, options
 ) {

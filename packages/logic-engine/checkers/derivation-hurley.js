@@ -24,6 +24,7 @@ function normalizeRuleName(rule) {
 checks only the submitted hurley proof and ignores the answer key
 missing proof data returns incorrect with a zero score
 */
+/** @type {import('../checkerTypes.ts').Checkers['derivation-hurley']} */
 export default async function(
     question, _answer, givenans, _partialcredit, _cheat, options
 ) {

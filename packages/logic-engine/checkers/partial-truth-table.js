@@ -71,6 +71,7 @@ function computeExpected(question, options) {
     return { expected, unknownIndices };
 }
 
+/** @type {import('../checkerTypes.ts').Checkers['partial-truth-table']} */
 export default async function(
     question, answer, givenans, partialcredit, cheat, options
 ) {

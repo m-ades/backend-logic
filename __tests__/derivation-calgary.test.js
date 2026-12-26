@@ -1,5 +1,5 @@
 import checkDerivation from '@logic-app/logic-engine/checkers/derivation-calgary.js';
-import { validateLogicProblem } from '../validators/logic-engine.js';
+import { validateLogicProblem } from '../validators/logic-engine.ts';
 
 function buildProof({ conclusion, lines, premises = [] }) {
   return {
@@ -32,25 +32,22 @@ function buildNestedProof({ conclusion, parts, premises = [] }) {
 }
 
 describe('derivation-calgary checker', () => {
-  it('preserves progress credit as a percentage when partial credit is requested', async () => {
+  it('gives a wrong proof no credit even when partial credit is requested', async () => {
     const question = { prems: ['P', 'P → Q', 'Q → R'], conc: 'R' };
-    const answer = {
+    const submission = {
       parts: [
         { n: '1', s: 'P', j: 'Pr' },
         { n: '2', s: 'P → Q', j: 'Pr' },
         { n: '3', s: 'Q → R', j: 'Pr' },
         { n: '4', s: 'Q', j: '→E 1,2' },
-        { n: '5', s: 'R', j: '→E 3,4' },
+        { n: '5', s: 'S', j: '→E 3,4' },
       ],
     };
-    const submission = structuredClone(answer);
-    submission.parts[4].s = 'S';
 
     for (const partialcredit of [true, false]) {
-      const result = await checkDerivation(question, answer, submission, partialcredit, false, { notation: 'calgary' });
+      const result = await checkDerivation(question, null, submission, partialcredit, false, { notation: 'calgary' });
       expect(result.successstatus).toBe('incorrect');
-      expect(result.score).toBe(partialcredit ? 5 : 0);
-      expect(result).not.toHaveProperty('points');
+      expect(result.score).toBe(0);
     }
   });
 

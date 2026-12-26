@@ -9,7 +9,7 @@
 
 // composite multiple choice uses equal component credit when enabled
 
-import { getCompositeSubquestions, getSingleSelectAnswerIndex, getStandaloneAnswerKey, isMultiSelectSubquestion } from '../multiple-choice-utils.js';
+import { getCompositeSubquestions, getSingleSelectAnswerIndex, getStandaloneAnswerKey, isMultiSelectSubquestion } from '../multiple-choice-utils.ts';
 import { gradeComponents } from './component-grading.js';
 
 function normalizeIndex(value) {
@@ -37,6 +37,7 @@ function sameSet(a, b) {
 }
 
 // accepts either composite field name and treats missing selections as incorrect
+/** @type {import('../checkerTypes.ts').Checkers['multiple-choice']} */
 export default async function(
     question, answer, givenans, partialcredit, cheat, options
 ) {

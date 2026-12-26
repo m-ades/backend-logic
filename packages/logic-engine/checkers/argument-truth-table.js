@@ -62,6 +62,7 @@ function shouldBe(prems, conc) {
     return { valid, comp: true }
 }
 
+/** @type {import('../checkerTypes.ts').Checkers['argument-truth-table']} */
 export default async function(
   question, answer, givenans, partialcredit, cheat, options
 ) {

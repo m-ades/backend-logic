@@ -1,4 +1,4 @@
-import { validateLogicProblem } from '../validators/logic-engine.js';
+import { validateLogicProblem } from '../validators/logic-engine.ts';
 import { assertValidQuestionSnapshot } from '../validators/question-snapshot.js';
 import { computeTruthTableAnswer } from '@logic-app/logic-engine/truthTableAnswer.js';
 

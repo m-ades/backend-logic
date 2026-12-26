@@ -72,6 +72,7 @@ function relationSet(tables) {
     return { labels, comp };
 }
 
+/** @type {import('../checkerTypes.ts').Checkers['equivalence-truth-table']} */
 export default async function(
     question, answer, givenans, partialcredit, cheat, options
 ) {

@@ -125,6 +125,7 @@ function buildCanonicalProof(premises, lines, justifications, scopes) {
 the question owns every provided formula and justification part
 the submission owns only the blank formulas, the missing justification parts and the argument text
 */
+/** @type {import('../checkerTypes.ts').Checkers['proof-argument-extraction']} */
 export default async function(
     question, _answer, givenans, partialcredit, cheat, options = {}
 ) {

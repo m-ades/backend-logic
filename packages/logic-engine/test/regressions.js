@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { checkers } from '../checkers.js';
-import { computeTruthTableAnswer, getTruthTableStatements } from '../truthTableAnswer.js';
+import { checkers } from '../checkers.ts';
+import { computeTruthTableAnswer, getTruthTableStatements } from '../truthTableAnswer.ts';
 import getFormulaClass from '../symbolic/formula.js';
 
 export const regressions = [
@@ -122,7 +122,7 @@ export const regressions = [
         const question = { truthTable: { kind, statements } };
         const before = JSON.stringify(question);
         const answer = computeTruthTableAnswer(question, { notation });
-        assert.deepEqual(answer, computeTruthTableAnswer({ truth_table: { kind, ...legacy } }, { notation }));
+        assert.deepEqual(answer, computeTruthTableAnswer({ truthTable: { kind, ...legacy } }, { notation }));
         assert.deepEqual(answer, computeTruthTableAnswer({ truthTable: { kind, formulas: statements } }, { notation }));
         assert.deepEqual(getTruthTableStatements(question), statements);
         assert.equal(JSON.stringify(question), before);

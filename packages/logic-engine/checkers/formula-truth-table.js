@@ -69,6 +69,7 @@ function shouldBe(rows, opspot) {
     return { taut, contra, comp };
 }
 
+/** @type {import('../checkerTypes.ts').Checkers['formula-truth-table']} */
 export default async function(
     question, answer, givenans, partialcredit, cheat, options
 ) {

@@ -8,6 +8,7 @@
 
 // partial credit not really an option here
 
+/** @type {import('../checkerTypes.ts').Checkers['evaluate-truth']} */
 export default async function(
     question, answer, givenans, partialcredit, cheat, options
 ) {

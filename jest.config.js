@@ -1,4 +1,5 @@
 export default {
   testEnvironment: 'node',
-  transform: {},
+  extensionsToTreatAsEsm: ['.ts'],
+  transform: { '\\.ts$': './scripts/jest-strip-types.js' },
 };

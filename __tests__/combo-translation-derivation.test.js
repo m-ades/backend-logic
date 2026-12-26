@@ -1,4 +1,4 @@
-import { validateLogicProblem } from '../validators/logic-engine.js';
+import { validateLogicProblem } from '../validators/logic-engine.ts';
 
 function buildFlatProof({ conclusion, lines, premises = [] }) {
   return {
@@ -36,10 +36,11 @@ describe('combo-translation-derivation logic systems', () => {
       const result = await validateLogicProblem({
         question: {
           type: 'combo-translation-derivation',
+          partialcredit,
           answer: { premises: ['A'], conclusion: 'B' },
         },
         submission: { argumentLine: 'A // B' },
-        options: { partialcredit, logicSystem: 'hurley' },
+        options: { logicSystem: 'hurley' },
       });
       expect(result.isCorrect).toBe(false);
       expect(result.score).toBe(50);

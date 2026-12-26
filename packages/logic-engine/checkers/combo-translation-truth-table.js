@@ -14,19 +14,11 @@ import { equivtest } from '../symbolic/libequivalence.js';
 import { argumentTables } from '../symbolic/libsemantics.js';
 import { parseArgumentLine, resolveExpectedArgument } from '../argumentLine.js';
 
-let defaultnotation = 'cambridge';
-if ((typeof process !== 'undefined') && process?.appsettings?.defaultnotation) {
-    defaultnotation = process.appsettings.defaultnotation;
-}
-
+/** @type {import('../checkerTypes.ts').Checkers['combo-translation-truth-table']} */
 export default async function(
     question, answer, givenans, partialcredit, cheat, options
 ) {
-    // set notation
-    let notation = defaultnotation;
-    if (options?.notation) {
-        notation = options.notation;
-    }
+    const notation = options?.notation || 'cambridge';
     const Formula = getFormulaClass(notation);
     const messages = [];
     let offcells = false;
